@@ -1,26 +1,59 @@
 @import "tailwindcss";
+@import "@fontsource/vazirmatn/400.css";
+@import "@fontsource/vazirmatn/500.css";
+@import "@fontsource/vazirmatn/600.css";
+@import "@fontsource/vazirmatn/700.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #F5F6F8;
+  --color-surface: #FFFFFF;
+  --color-subtle: #F9FAFB;
+  --color-line: #E4E7EC;
+  --color-ink: #101828;
+  --color-muted: #667085;
+  --color-brand: #0F766E;
+  --color-brand-hover: #115E59;
+  --color-brand-soft: #E6F4F1;
+  --color-income: #12B76A;
+  --color-income-ink: #039855;
+  --color-income-soft: #E8F8F0;
+  --color-expense: #E5484D;
+  --color-expense-soft: #FDECEC;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html, body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
+.tabular { font-variant-numeric: tabular-nums; }
+
+@utility card { @apply rounded-[14px] border border-line bg-surface; }
+
+@utility field {
+    @apply h-10 w-full rounded-[10px] border border-line bg-surface px-3 text-sm text-ink outline-none transition
+      placeholder:text-muted focus:border-brand focus:ring-3 focus:ring-brand/15;
+  }
+
+@utility btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-semibold transition
+      disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer;
+  }
+
+@utility btn-primary { @apply btn bg-brand text-white hover:bg-brand-hover; }
+
+@utility btn-secondary { @apply btn border border-line bg-surface text-ink hover:bg-subtle; }
+
+@utility btn-ghost { @apply btn text-muted hover:bg-subtle hover:text-ink; }
+
+@utility btn-danger { @apply btn text-expense hover:bg-expense-soft; }
+
+@utility label { @apply mb-1.5 block text-[13px] font-semibold text-ink; }
+
+@utility icon-btn {
+    @apply inline-flex size-8 items-center justify-center rounded-lg text-muted transition hover:bg-subtle hover:text-ink cursor-pointer;
+  }

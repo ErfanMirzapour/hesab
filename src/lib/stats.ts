@@ -1,0 +1,82 @@
+import type { Entry, Tag } from "./types";
+import { monthKey, shiftMonthKey, todayIso } from "./jalali";
+
+export function currentMonthKey() {
+  return monthKey(todayIso());
+}
+
+export function totals(entries: Entry[]) {
+  let income = 0;
+  let expense = 0;
+  for (const e of entries) {
+    if (e.kind === "income") income += e.amount;
+    else expense += e.amount;
+  }
+  return { income, expense, net: income - expense };
+}
+
+export function inMonth(entries: Entry[], key: number) {
+  return entries.filter((e) => monthKey(e.occurred_on) === key);
+}
+
+/** Last `n` Jalali months ending at `end`, oldest first. */
+export function monthlySeries(entries: Entry[], n = 6, end = currentMonthKey()) {
+  const keys = Array.from({ length: n }, (_, i) => shiftMonthKey(end, i - (n - 1)));
+  const map = new Map(keys.map((k) => [k, { key: k, income: 0, expense: 0 }]));
+  for (const e of entries) {
+    const row = map.get(monthKey(e.occurred_on));
+    if (row) row[e.kind] += e.amount;
+  }
+  return keys.map((k) => map.get(k)!);
+}
+
+/** Expense total per tag. An entry with two tags counts toward both; untagged goes to null. */
+export function spendingByTag(entries: Entry[]) {
+  const map = new Map<string | null, number>();
+  for (const e of entries) {
+    if (e.kind !== "expense") continue;
+    const ids = e.tag_ids.length ? e.tag_ids : [null];
+    for (const id of ids) map.set(id, (map.get(id) ?? 0) + e.amount);
+  }
+  return [...map.entries()].map(([tagId, amount]) => ({ tagId, amount })).sort((a, b) => b.amount - a.amount);
+}
+
+export interface TagStats {
+  tag: Tag;
+  count: number;
+  /** Signed: income minus expense for this tag in the current month. */
+  monthNet: number;
+  monthExpense: number;
+  monthIncome: number;
+  lastUsed: string | null;
+  firstUsed: string | null;
+  /** Average monthly expense over months since first use. */
+  monthlyAverage: number;
+}
+
+export function tagStats(entries: Entry[], tags: Tag[]): TagStats[] {
+  const cur = currentMonthKey();
+  return tags.map((tag) => {
+    const mine = entries.filter((e) => e.tag_ids.includes(tag.id));
+    const month = inMonth(mine, cur);
+    const t = totals(month);
+    const dates = mine.map((e) => e.occurred_on).sort();
+    const first = dates[0] ?? null;
+    let monthsSpan = 1;
+    if (first) {
+      const fk = monthKey(first);
+      monthsSpan = (Math.floor(cur / 100) - Math.floor(fk / 100)) * 12 + (cur % 100) - (fk % 100) + 1;
+    }
+    const allExpense = totals(mine).expense;
+    return {
+      tag,
+      count: mine.length,
+      monthNet: t.net,
+      monthExpense: t.expense,
+      monthIncome: t.income,
+      lastUsed: dates.at(-1) ?? null,
+      firstUsed: first,
+      monthlyAverage: allExpense / Math.max(1, monthsSpan),
+    };
+  });
+}
