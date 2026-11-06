@@ -233,7 +233,7 @@ function TagPanel({
 
       <div>
         <span className="label">Color</span>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Color">
+        <div className="flex flex-wrap justify-between gap-y-2" role="radiogroup" aria-label="Color">
           {TAG_COLORS.map((c) => (
             <button
               key={c.base}
@@ -241,10 +241,10 @@ function TagPanel({
               aria-checked={color === c.base}
               aria-label={c.name}
               onClick={() => setColor(c.base)}
-              className="flex size-[27px] items-center justify-center rounded-full border-2 transition cursor-pointer"
+              className="flex size-[28px] items-center justify-center rounded-full border-2 transition cursor-pointer"
               style={{ borderColor: color === c.base ? c.base : "transparent" }}
             >
-              <span className="size-[19px] rounded-full" style={{ background: c.base }} />
+              <span className="size-[20px] rounded-full" style={{ background: c.base }} />
             </button>
           ))}
         </div>
