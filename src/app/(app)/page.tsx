@@ -5,7 +5,7 @@ import { MonthlyBars, TagDonut } from "@/components/Charts";
 import { EntryModal } from "@/components/EntryModal";
 import { EntryRow } from "@/components/EntryRow";
 import { formatIRT } from "@/lib/format";
-import { monthKeyLabel, shiftMonthKey } from "@/lib/jalali";
+import { compareEntries, monthKeyLabel, shiftMonthKey } from "@/lib/jalali";
 import { currentMonthKey, inMonth, monthlySeries, spendingByTag, totals } from "@/lib/stats";
 import { useStore } from "@/lib/store";
 import type { Entry } from "@/lib/types";
@@ -21,7 +21,7 @@ export default function Dashboard() {
   const d = useMemo(() => {
     const now = totals(inMonth(entries, cur));
     const prev = totals(inMonth(entries, shiftMonthKey(cur, -1)));
-    const recent = [...entries].sort((a, b) => b.occurred_on.localeCompare(a.occurred_on) || b.created_at.localeCompare(a.created_at)).slice(0, 7);
+    const recent = [...entries].sort((a, b) => compareEntries(b, a)).slice(0, 7);
     return {
       balance: totals(entries).net,
       now,

@@ -16,6 +16,10 @@ export interface Entry {
   note: string | null;
   /** ISO date, YYYY-MM-DD (Gregorian). */
   occurred_on: string;
+  /** Time of day, "HH:MM" (24h), or null when unknown. */
+  occurred_time: string | null;
+  /** Left out of totals, charts and balances (e.g. debts, transfers between own accounts). */
+  excluded: boolean;
   created_at: string;
   tag_ids: string[];
 }

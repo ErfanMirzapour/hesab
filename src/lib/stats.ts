@@ -5,10 +5,12 @@ export function currentMonthKey() {
   return monthKey(todayIso());
 }
 
+/** Excluded entries are skipped by every aggregate in this file. */
 export function totals(entries: Entry[]) {
   let income = 0;
   let expense = 0;
   for (const e of entries) {
+    if (e.excluded) continue;
     if (e.kind === "income") income += e.amount;
     else expense += e.amount;
   }
@@ -24,6 +26,7 @@ export function monthlySeries(entries: Entry[], n = 6, end = currentMonthKey()) 
   const keys = Array.from({ length: n }, (_, i) => shiftMonthKey(end, i - (n - 1)));
   const map = new Map(keys.map((k) => [k, { key: k, income: 0, expense: 0 }]));
   for (const e of entries) {
+    if (e.excluded) continue;
     const row = map.get(monthKey(e.occurred_on));
     if (row) row[e.kind] += e.amount;
   }
@@ -34,7 +37,7 @@ export function monthlySeries(entries: Entry[], n = 6, end = currentMonthKey()) 
 export function spendingByTag(entries: Entry[]) {
   const map = new Map<string | null, number>();
   for (const e of entries) {
-    if (e.kind !== "expense") continue;
+    if (e.kind !== "expense" || e.excluded) continue;
     const ids = e.tag_ids.length ? e.tag_ids : [null];
     for (const id of ids) map.set(id, (map.get(id) ?? 0) + e.amount);
   }
