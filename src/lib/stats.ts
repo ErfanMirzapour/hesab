@@ -33,13 +33,13 @@ export function monthlySeries(entries: Entry[], n = 6, end = currentMonthKey()) 
   return keys.map((k) => map.get(k)!);
 }
 
-/** Expense total per tag. An entry with two tags counts toward both; untagged goes to null. */
+/** Expense total per tag. Split each expense evenly among its tags; untagged goes to null. */
 export function spendingByTag(entries: Entry[]) {
   const map = new Map<string | null, number>();
   for (const e of entries) {
     if (e.kind !== "expense" || e.excluded) continue;
     const ids = e.tag_ids.length ? e.tag_ids : [null];
-    for (const id of ids) map.set(id, (map.get(id) ?? 0) + e.amount);
+    for (const id of ids) map.set(id, (map.get(id) ?? 0) + e.amount / ids.length);
   }
   return [...map.entries()].map(([tagId, amount]) => ({ tagId, amount })).sort((a, b) => b.amount - a.amount);
 }
