@@ -2,7 +2,7 @@
 
 A small personal finance app: record income and expenses in toman (IRT), tag them, filter and sort, and see charts. Dates use the Jalali calendar.
 
-Stack: Next.js 15 (App Router) · Supabase (auth + Postgres with row-level security) · Tailwind CSS 4 · Recharts · Vazirmatn.
+Stack: [Vinext](https://vinext.dev/) (Next.js App Router APIs on Vite 8) · React 19 · Supabase (auth + Postgres with row-level security) · Tailwind CSS 4 · Recharts · Vazirmatn.
 
 ## Pages
 
@@ -12,13 +12,31 @@ Stack: Next.js 15 (App Router) · Supabase (auth + Postgres with row-level secur
 
 ## Running locally
 
+Requires Node.js 22.12+ and pnpm 9.12.1.
+
 ```bash
 cp .env.example .env.local   # Supabase URL and publishable key
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
+Open http://localhost:3000.
+
 Set `NEXT_PUBLIC_LOCAL_MODE=1` to try the app without Supabase. Data then lives in the browser's localStorage and is seeded with sample entries.
+
+## Build and validation
+
+```bash
+pnpm check:compat
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm start
+```
+
+The production build is written to `dist/` and served by Vinext's Node server on port 3000. Keep `node_modules/` alongside the build. Set the `NEXT_PUBLIC_*` variables before building; their client-side values are embedded in the bundle. Use the same environment when starting the server so middleware and the browser agree on local mode and Supabase configuration.
+
+Vinext resolves existing `next/link`, `next/navigation`, and `next/server` imports to its compatibility implementations. `next` remains a development dependency for TypeScript declarations and the existing ESLint rules; the development and production runtime use Vinext. The RSC plugin is installed for the App Router and registered automatically by Vinext.
 
 ## Database
 
