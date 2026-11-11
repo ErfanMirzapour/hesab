@@ -19,15 +19,17 @@ export async function updateSession(request: NextRequest) {
   );
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims;
-  const onLogin = request.nextUrl.pathname.startsWith("/login");
-  if (!signedIn && !onLogin) {
+  const path = request.nextUrl.pathname;
+  const onLogin = path === "/login";
+  const isPublic = path === "/" || path === "/robots.txt" || path === "/sitemap.xml";
+  if (!signedIn && !onLogin && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
   }
   if (signedIn && onLogin) {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = "/dashboard";
     return NextResponse.redirect(url);
   }
   return response;
