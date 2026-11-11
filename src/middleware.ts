@@ -5,7 +5,12 @@ import { updateSession } from "@/lib/supabase/middleware";
 const LOCAL = process.env.NEXT_PUBLIC_LOCAL_MODE === "1" || !process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 export async function middleware(request: NextRequest) {
-  if (LOCAL) return NextResponse.next();
+  if (LOCAL) {
+    if (request.nextUrl.pathname === "/login") {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+    return NextResponse.next();
+  }
   return updateSession(request);
 }
 
