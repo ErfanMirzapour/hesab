@@ -15,10 +15,12 @@ export function sampleData(): { entries: Entry[]; tags: Tag[] } {
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const add = (daysAgo: number, kind: Entry["kind"], amount: number, title: string, t: Tag[], note: string | null = null) => {
+  const add = (daysAgo: number, kind: Entry["kind"], amount: number, title: string, t: Tag[], note: string | null = null, excluded = false) => {
     const d = new Date(today);
     d.setDate(d.getDate() - daysAgo);
-    entries.push({ id: crypto.randomUUID(), kind, amount, title, note, occurred_on: iso(d), created_at: c, tag_ids: t.map((x) => x.id) });
+    const n = entries.length;
+    const occurred_time = `${String(8 + ((n * 7) % 14)).padStart(2, "0")}:${String((n * 17) % 60).padStart(2, "0")}`;
+    entries.push({ id: crypto.randomUUID(), kind, amount, title, note, occurred_on: iso(d), occurred_time, excluded, created_at: c, tag_ids: t.map((x) => x.id) });
   };
   for (let m = 0; m < 6; m++) {
     const base = m * 30;
@@ -33,5 +35,8 @@ export function sampleData(): { entries: Entry[]; tags: Tag[] } {
     if (m % 3 === 1) add(base + 15, "expense", 1_850_000, "Dentist visit", [tags.health], "Cleaning and check-up");
   }
   add(70, "expense", 2_500_000, "Birthday gift for Sara", [tags.gifts]);
+  // Not real income/spending: money lent out and paid back, so it's excluded from stats.
+  add(3, "expense", 5_000_000, "Lent to Ali", [], "Debt, he pays it back next month", true);
+  add(20, "income", 5_000_000, "Ali paid back", [], null, true);
   return { entries, tags: Object.values(tags) };
 }

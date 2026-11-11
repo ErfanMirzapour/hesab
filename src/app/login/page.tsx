@@ -25,7 +25,7 @@ export default function Login() {
     if (mode === "up" && !res.data.session) {
       return setMsg({ ok: true, text: "Check your email to confirm your account, then sign in." });
     }
-    window.location.href = "/";
+    window.location.href = "/dashboard";
   }
 
   return (

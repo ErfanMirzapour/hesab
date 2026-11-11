@@ -1,7 +1,7 @@
 "use client";
 
 import { formatNumber, parseAmount } from "@/lib/format";
-import { formatJalali, todayIso } from "@/lib/jalali";
+import { formatJalali, nowTime, todayIso } from "@/lib/jalali";
 import { useStore } from "@/lib/store";
 import type { Entry, Kind } from "@/lib/types";
 import { ArrowDownLeft, ArrowUpRight, Check, Trash2 } from "lucide-react";
@@ -17,6 +17,8 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
   const [amount, setAmount] = useState("");
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(todayIso());
+  const [time, setTime] = useState("");
+  const [excluded, setExcluded] = useState(false);
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -29,6 +31,8 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
     setAmount(entry ? formatNumber(entry.amount) : "");
     setTitle(entry?.title ?? "");
     setDate(entry?.occurred_on ?? todayIso());
+    setTime(entry ? (entry.occurred_time ?? "") : nowTime());
+    setExcluded(entry?.excluded ?? false);
     setTagIds(entry?.tag_ids ?? []);
     setNote(entry?.note ?? "");
     setErr(null);
@@ -42,7 +46,7 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
     setSaving(true);
     setErr(null);
     try {
-      const input = { kind, amount: n, title: title.trim(), note: note.trim() || null, occurred_on: date, tag_ids: tagIds };
+      const input = { kind, amount: n, title: title.trim(), note: note.trim() || null, occurred_on: date, occurred_time: time || null, excluded, tag_ids: tagIds };
       if (entry) await updateEntry(entry.id, input);
       else await createEntry(input);
       onClose();
@@ -105,8 +109,19 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
               <input id="title" className="field" placeholder={kind === "expense" ? "e.g. Groceries at Refah" : "e.g. Monthly salary"} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
             </div>
             <div>
-              <label className="label" htmlFor="date">Date</label>
-              <JalaliDateField id="date" value={date} onChange={setDate} />
+              <label className="label" htmlFor="date">Date <span className="font-normal text-muted">&amp; time</span></label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="min-w-0 flex-1">
+                  <JalaliDateField id="date" value={date} onChange={setDate} />
+                </div>
+                <input
+                  type="time"
+                  aria-label="Time"
+                  className="field w-[132px] shrink-0 tabular"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
+              </div>
             </div>
             <div>
               <label className="label">Tags</label>
@@ -116,6 +131,21 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
               <label className="label" htmlFor="note">Note <span className="font-normal text-muted">(optional)</span></label>
               <textarea id="note" rows={2} className="field h-auto py-2.5" value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={excluded}
+              onClick={() => setExcluded((x) => !x)}
+              className="flex items-center gap-3 rounded-[10px] border border-line px-3.5 py-3 text-left transition hover:bg-subtle cursor-pointer"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">Don’t count in totals and charts</span>
+                <span className="block text-xs text-muted">For debts, transfers or anything that isn’t real income or spending.</span>
+              </span>
+              <span className={`relative h-6 w-10 shrink-0 rounded-full transition ${excluded ? "bg-brand" : "bg-line"}`}>
+                <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${excluded ? "translate-x-4" : ""}`} />
+              </span>
+            </button>
             {err && <p className="rounded-lg bg-expense-soft px-3 py-2 text-sm text-expense">{err}</p>}
           </div>
           <div className="mt-2 flex items-center gap-2 border-t border-line px-6 py-4">

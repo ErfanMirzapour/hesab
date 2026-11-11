@@ -24,12 +24,14 @@ export function supabaseBackend(sb: SupabaseClient): Backend {
   return {
     async loadAll() {
       const [e, t] = await Promise.all([
-        sb.from("entries").select("id,kind,amount,title,note,occurred_on,created_at,entry_tags(tag_id)").order("occurred_on", { ascending: false }),
+        sb.from("entries").select("id,kind,amount,title,note,occurred_on,occurred_time,excluded,created_at,entry_tags(tag_id)").order("occurred_on", { ascending: false }),
         sb.from("tags").select("id,name,color,created_at").order("name"),
       ]);
       const entries = (check(e) as EntryRow[]).map(({ entry_tags, ...r }) => ({
         ...r,
         amount: Number(r.amount),
+        // Postgres returns "HH:MM:SS".
+        occurred_time: r.occurred_time ? r.occurred_time.slice(0, 5) : null,
         tag_ids: entry_tags.map((x) => x.tag_id),
       }));
       return { entries, tags: check(t) as Tag[] };
