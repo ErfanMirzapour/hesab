@@ -26,7 +26,9 @@ const now = () => new Date().toISOString();
 export const localBackend: Backend = {
   async loadAll() {
     const db = read();
-    return { entries: [...db.entries], tags: [...db.tags] };
+    // Entries saved before time/exclusion existed lack these fields.
+    const entries = db.entries.map((e) => ({ ...e, occurred_time: e.occurred_time ?? null, excluded: !!e.excluded }));
+    return { entries, tags: [...db.tags] };
   },
   async createEntry(input) {
     const db = read();

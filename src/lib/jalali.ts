@@ -30,6 +30,24 @@ export function todayIso(): string {
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
 }
 
+/** Current local time as "HH:MM". */
+export function nowTime(): string {
+  const n = new Date();
+  return `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
+}
+
+/** Orders entries by date, then time of day (unknown time first), then creation. */
+export function compareEntries(
+  a: { occurred_on: string; occurred_time: string | null; created_at: string },
+  b: { occurred_on: string; occurred_time: string | null; created_at: string },
+): number {
+  return (
+    a.occurred_on.localeCompare(b.occurred_on) ||
+    (a.occurred_time ?? "").localeCompare(b.occurred_time ?? "") ||
+    a.created_at.localeCompare(b.created_at)
+  );
+}
+
 export function monthLength(jy: number, jm: number) {
   return jalaaliMonthLength(jy, jm);
 }

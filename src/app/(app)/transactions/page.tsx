@@ -2,11 +2,11 @@
 
 import { PageHeader } from "@/components/AppShell";
 import { EntryModal } from "@/components/EntryModal";
-import { Amount, KindIcon, RowActions } from "@/components/EntryRow";
+import { Amount, DateTime, ExcludedBadge, KindIcon, RowActions } from "@/components/EntryRow";
 import { ConfirmDialog } from "@/components/Modal";
 import { TagChip } from "@/components/TagChip";
 import { formatIRT } from "@/lib/format";
-import { formatJalali, monthKey, shiftMonthKey } from "@/lib/jalali";
+import { compareEntries, monthKey, shiftMonthKey } from "@/lib/jalali";
 import { currentMonthKey, totals } from "@/lib/stats";
 import { useStore } from "@/lib/store";
 import type { Entry, Kind } from "@/lib/types";
@@ -15,6 +15,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 
 type Period = "all" | "this" | "last" | "3m" | "6m" | "year";
+type Counting = "all" | "counted" | "excluded";
 type SortKey = "date" | "amount" | "title";
 const PERIODS: [Period, string][] = [
   ["all", "All time"], ["this", "This month"], ["last", "Last month"], ["3m", "Last 3 months"], ["6m", "Last 6 months"], ["year", "This year"],
@@ -45,6 +46,7 @@ function Transactions() {
   const [kind, setKind] = useState<Kind | "all">("all");
   const [tagFilter, setTagFilter] = useState<string[]>(() => (params.get("tag") ? [params.get("tag")!] : []));
   const [period, setPeriod] = useState<Period>("all");
+  const [counting, setCounting] = useState<Counting>("all");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "date", dir: -1 });
   const [limit, setLimit] = useState(50);
   const [editing, setEditing] = useState<Entry | null>(null);
@@ -56,6 +58,7 @@ function Transactions() {
     const out = entries.filter(
       (e) =>
         (kind === "all" || e.kind === kind) &&
+        (counting === "all" || (counting === "excluded") === e.excluded) &&
         (tagFilter.length === 0 || tagFilter.some((t) => e.tag_ids.includes(t))) &&
         inPeriod(e.occurred_on, period, cur) &&
         (!needle ||
@@ -64,15 +67,16 @@ function Transactions() {
           e.tag_ids.some((id) => tagById.get(id)?.name.toLowerCase().includes(needle))),
     );
     const cmp: Record<SortKey, (a: Entry, b: Entry) => number> = {
-      date: (a, b) => a.occurred_on.localeCompare(b.occurred_on) || a.created_at.localeCompare(b.created_at),
+      date: compareEntries,
       amount: (a, b) => a.amount - b.amount,
       title: (a, b) => a.title.localeCompare(b.title),
     };
     return out.sort((a, b) => cmp[sort.key](a, b) * sort.dir);
-  }, [entries, q, kind, tagFilter, period, sort, cur, tagById]);
+  }, [entries, q, kind, counting, tagFilter, period, sort, cur, tagById]);
 
   const t = totals(rows);
-  const filtered = q || kind !== "all" || tagFilter.length || period !== "all";
+  const filtered = q || kind !== "all" || counting !== "all" || tagFilter.length || period !== "all";
+  const excludedCount = rows.filter((e) => e.excluded).length;
   const toggleSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: (s.dir * -1) as 1 | -1 } : { key, dir: key === "title" ? 1 : -1 }));
 
@@ -105,6 +109,11 @@ function Transactions() {
             {PERIODS.map(([v, l]) => (
               <option key={v} value={v}>{l}</option>
             ))}
+          </select>
+          <select className="field w-auto min-w-[150px]" value={counting} onChange={(e) => setCounting(e.target.value as Counting)} aria-label="Counting">
+            <option value="all">Counted &amp; excluded</option>
+            <option value="counted">Counted only</option>
+            <option value="excluded">Excluded only</option>
           </select>
           <select
             className="field w-auto min-w-[150px]"
@@ -140,7 +149,7 @@ function Transactions() {
             })}
             {filtered ? (
               <button
-                onClick={() => { setQ(""); setKind("all"); setTagFilter([]); setPeriod("all"); }}
+                onClick={() => { setQ(""); setKind("all"); setCounting("all"); setTagFilter([]); setPeriod("all"); }}
                 className="ml-auto flex items-center gap-1 text-xs font-semibold text-brand cursor-pointer"
               >
                 <X size={12} /> Clear filters
@@ -151,7 +160,10 @@ function Transactions() {
       </div>
 
       <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 px-1 text-sm">
-        <span className="text-muted">{rows.length} {rows.length === 1 ? "entry" : "entries"}</span>
+        <span className="text-muted">
+          {rows.length} {rows.length === 1 ? "entry" : "entries"}
+          {excludedCount > 0 && ` · ${excludedCount} not counted in the totals`}
+        </span>
         <span>In <b className="tabular text-income-ink">{formatIRT(t.income)}</b></span>
         <span>Out <b className="tabular text-expense">{formatIRT(t.expense)}</b></span>
         <span>Net <b className={`tabular ${t.net < 0 ? "text-expense" : "text-ink"}`}>{formatIRT(t.net)}</b></span>
@@ -161,7 +173,7 @@ function Transactions() {
         <table className="hidden w-full text-sm md:table">
           <thead className="bg-subtle text-left text-xs font-semibold tracking-wide text-muted uppercase">
             <tr>
-              <Th onClick={() => toggleSort("date")} active={sort.key === "date"} dir={sort.dir} className="w-[150px] pl-5">Date</Th>
+              <Th onClick={() => toggleSort("date")} active={sort.key === "date"} dir={sort.dir} className="w-[170px] pl-5">Date</Th>
               <Th onClick={() => toggleSort("title")} active={sort.key === "title"} dir={sort.dir}>Title</Th>
               <th className="px-3 py-3">Tags</th>
               <Th onClick={() => toggleSort("amount")} active={sort.key === "amount"} dir={sort.dir} className="text-right" right>Amount</Th>
@@ -170,13 +182,16 @@ function Transactions() {
           </thead>
           <tbody className="divide-y divide-line">
             {rows.slice(0, limit).map((e) => (
-              <tr key={e.id} className="group hover:bg-subtle/70">
-                <td className="py-3 pl-5 whitespace-nowrap text-muted">{formatJalali(e.occurred_on)}</td>
+              <tr key={e.id} className={`group hover:bg-subtle/70 ${e.excluded ? "opacity-60" : ""}`}>
+                <td className="py-3 pl-5 whitespace-nowrap text-muted"><DateTime entry={e} /></td>
                 <td className="px-3 py-3">
                   <div className="flex items-center gap-3">
                     <KindIcon kind={e.kind} />
                     <div className="min-w-0">
-                      <div className="font-medium">{e.title}</div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">{e.title}</span>
+                        {e.excluded && <ExcludedBadge />}
+                      </div>
                       {e.note && <div className="truncate text-xs text-muted">{e.note}</div>}
                     </div>
                   </div>
@@ -203,7 +218,7 @@ function Transactions() {
         <ul className="divide-y divide-line md:hidden">
           {rows.slice(0, limit).map((e) => (
             <li key={e.id}>
-              <button onClick={() => setEditing(e)} className="flex w-full items-start gap-3 px-4 py-3 text-left cursor-pointer">
+              <button onClick={() => setEditing(e)} className={`flex w-full items-start gap-3 px-4 py-3 text-left cursor-pointer ${e.excluded ? "opacity-60" : ""}`}>
                 <KindIcon kind={e.kind} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start gap-2">
@@ -211,7 +226,8 @@ function Transactions() {
                     <Amount entry={e} className="text-sm" />
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                    {formatJalali(e.occurred_on)}
+                    <DateTime entry={e} />
+                    {e.excluded && <ExcludedBadge />}
                     {e.tag_ids.map((id) => {
                       const tg = tagById.get(id);
                       return tg ? <TagChip key={id} tag={tg} size="sm" /> : null;
