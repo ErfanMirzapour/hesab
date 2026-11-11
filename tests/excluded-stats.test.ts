@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tagStats } from '../src/lib/stats';
+import { counted, tagStats, totals } from '../src/lib/stats';
 import { todayIso, monthKey, shiftMonthKey, monthRange } from '../src/lib/jalali';
 import type { Entry, Tag } from '../src/lib/types';
 
@@ -12,4 +12,12 @@ test('older excluded entries do not dilute monthly average', () => {
   assert.equal(stats.monthlyAverage, 120);
   assert.equal(stats.count, 2);
   assert.equal(stats.firstUsed, old);
+});
+
+test('counted() brings excluded entries back into the totals only when asked', () => {
+  const base: Entry = { id: '1', kind: 'expense', amount: 100, title: 't', note: null, occurred_on: todayIso(), occurred_time: null, excluded: false, created_at: '', tag_ids: [] };
+  const list = [base, { ...base, id: '2', amount: 50, excluded: true }];
+  assert.equal(totals(counted(list, false)).expense, 100);
+  assert.equal(totals(counted(list, true)).expense, 150);
+  assert.equal(list[1].excluded, true); // input is not mutated
 });

@@ -23,11 +23,16 @@ interface Store {
   deleteTag(id: string): Promise<void>;
   mergeTag(source: string, target: string): Promise<void>;
   signOut(): Promise<void>;
+  /** When on, entries marked “don’t count” are included in totals, charts and balances. */
+  includeExcluded: boolean;
+  setIncludeExcluded(v: boolean): void;
   /** Opens the add-entry modal from anywhere. */
   openAdd(): void;
   addOpen: boolean;
   closeAdd(): void;
 }
+
+const INCLUDE_EXCLUDED_KEY = "hesab.includeExcluded";
 
 const Ctx = createContext<Store | null>(null);
 
@@ -38,6 +43,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [includeExcluded, setIncludeExcludedState] = useState(false);
+
+  // Read the saved choice after mount so server and client render the same first paint.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(INCLUDE_EXCLUDED_KEY) === "1") setIncludeExcludedState(true);
+    } catch {}
+  }, []);
+
+  const setIncludeExcluded = useCallback((v: boolean) => {
+    setIncludeExcludedState(v);
+    try {
+      localStorage.setItem(INCLUDE_EXCLUDED_KEY, v ? "1" : "0");
+    } catch {}
+  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -83,11 +103,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         await createClient().auth.signOut();
         window.location.href = "/login";
       },
+      includeExcluded,
+      setIncludeExcluded,
       openAdd: () => setAddOpen(true),
       closeAdd: () => setAddOpen(false),
       addOpen,
     };
-  }, [entries, tags, loading, error, backend, reload, addOpen]);
+  }, [entries, tags, loading, error, backend, reload, addOpen, includeExcluded, setIncludeExcluded]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

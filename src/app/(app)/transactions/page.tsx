@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/Modal";
 import { TagChip } from "@/components/TagChip";
 import { formatIRT } from "@/lib/format";
 import { compareEntries, monthKey, shiftMonthKey } from "@/lib/jalali";
-import { currentMonthKey, totals } from "@/lib/stats";
+import { counted, currentMonthKey, totals } from "@/lib/stats";
 import { useStore } from "@/lib/store";
 import type { Entry, Kind } from "@/lib/types";
 import { ArrowDown, ArrowUp, Plus, Search, X } from "lucide-react";
@@ -41,7 +41,7 @@ export default function TransactionsPage() {
 
 function Transactions() {
   const params = useSearchParams();
-  const { entries, tags, tagById, loading, openAdd, deleteEntry } = useStore();
+  const { entries, tags, tagById, loading, openAdd, deleteEntry, includeExcluded } = useStore();
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<Kind | "all">("all");
   const [tagFilter, setTagFilter] = useState<string[]>(() => (params.get("tag") ? [params.get("tag")!] : []));
@@ -74,7 +74,7 @@ function Transactions() {
     return out.sort((a, b) => cmp[sort.key](a, b) * sort.dir);
   }, [entries, q, kind, counting, tagFilter, period, sort, cur, tagById]);
 
-  const t = totals(rows);
+  const t = totals(counted(rows, includeExcluded));
   const filtered = q || kind !== "all" || counting !== "all" || tagFilter.length || period !== "all";
   const excludedCount = rows.filter((e) => e.excluded).length;
   const toggleSort = (key: SortKey) =>
@@ -162,7 +162,7 @@ function Transactions() {
       <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 px-1 text-sm">
         <span className="text-muted">
           {rows.length} {rows.length === 1 ? "entry" : "entries"}
-          {excludedCount > 0 && ` · ${excludedCount} not counted in the totals`}
+          {excludedCount > 0 && ` · ${excludedCount} ${includeExcluded ? "excluded, included in the totals" : "not counted in the totals"}`}
         </span>
         <span>In <b className="tabular text-income-ink">{formatIRT(t.income)}</b></span>
         <span>Out <b className="tabular text-expense">{formatIRT(t.expense)}</b></span>
