@@ -81,9 +81,20 @@ Deno.serve(async (req) => {
     return json({ status: "needs_review", reason: "insert failed" });
   }
   // Tag every imported entry with "بلو" so bank imports are easy to filter.
-  let { data: tag } = await supabase.from("tags").select("id").eq("user_id", tok.user_id).eq("name", "بلو").maybeSingle();
-  if (!tag) ({ data: tag } = await supabase.from("tags").insert({ user_id: tok.user_id, name: "بلو", color: "#2E90FA" }).select("id").single());
-  if (tag) await supabase.from("entry_tags").insert({ entry_id: entry.id, tag_id: tag.id });
+  const findTag = () => supabase.from("tags").select("id").eq("user_id", tok.user_id).eq("name", "بلو").maybeSingle();
+  let { data: tag } = await findTag();
+  if (!tag) {
+    const created = await supabase.from("tags").insert({ user_id: tok.user_id, name: "بلو", color: "#2E90FA" }).select("id").single();
+    tag = created.data;
+    // A concurrent import may have created it first (unique user_id + name): fetch that one.
+    if (!tag && created.error?.code === "23505") ({ data: tag } = await findTag());
+  }
+  if (tag) {
+    const { error: tagErr } = await supabase.from("entry_tags").insert({ entry_id: entry.id, tag_id: tag.id });
+    if (tagErr) console.error("could not tag entry", tagErr);
+  } else {
+    console.error("could not find or create the بلو tag");
+  }
 
   await supabase.from("sms_inbox").update({ status: "imported", parsed: p, entry_id: entry.id }).eq("id", inbox.id);
   return json({ status: "imported", kind: p.kind, amount_toman: p.amountToman, date: p.occurredOn, time: p.occurredTime });
