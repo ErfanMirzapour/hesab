@@ -5,6 +5,14 @@ export function currentMonthKey() {
   return monthKey(todayIso());
 }
 
+/**
+ * Entries as the aggregates below should see them. With `include` on, excluded entries
+ * are treated as normal ones; otherwise the list is returned untouched.
+ */
+export function counted(entries: Entry[], include: boolean): Entry[] {
+  return include ? entries.map((e) => (e.excluded ? { ...e, excluded: false } : e)) : entries;
+}
+
 /** Excluded entries are skipped by every aggregate in this file. */
 export function totals(entries: Entry[]) {
   let income = 0;

@@ -4,9 +4,10 @@ import { PageHeader } from "@/components/AppShell";
 import { MonthlyBars, TagDonut } from "@/components/Charts";
 import { EntryModal } from "@/components/EntryModal";
 import { EntryRow } from "@/components/EntryRow";
+import { IncludeExcludedToggle } from "@/components/IncludeExcludedToggle";
 import { formatIRT } from "@/lib/format";
 import { compareEntries, monthKeyLabel, shiftMonthKey } from "@/lib/jalali";
-import { currentMonthKey, inMonth, monthlySeries, spendingByTag, totals } from "@/lib/stats";
+import { counted, currentMonthKey, inMonth, monthlySeries, spendingByTag, totals } from "@/lib/stats";
 import { useStore } from "@/lib/store";
 import type { Entry } from "@/lib/types";
 import { ArrowDownLeft, ArrowUpRight, PiggyBank, Plus, Wallet } from "lucide-react";
@@ -14,23 +15,24 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 export default function Dashboard() {
-  const { entries, tagById, loading, openAdd } = useStore();
+  const { entries, tagById, loading, openAdd, includeExcluded } = useStore();
   const [editing, setEditing] = useState<Entry | null>(null);
   const cur = currentMonthKey();
 
   const d = useMemo(() => {
-    const now = totals(inMonth(entries, cur));
-    const prev = totals(inMonth(entries, shiftMonthKey(cur, -1)));
+    const stat = counted(entries, includeExcluded);
+    const now = totals(inMonth(stat, cur));
+    const prev = totals(inMonth(stat, shiftMonthKey(cur, -1)));
     const recent = [...entries].sort((a, b) => compareEntries(b, a)).slice(0, 7);
     return {
-      balance: totals(entries).net,
+      balance: totals(stat).net,
       now,
       prev,
-      series: monthlySeries(entries, 6, cur),
-      byTag: spendingByTag(inMonth(entries, cur)),
+      series: monthlySeries(stat, 6, cur),
+      byTag: spendingByTag(inMonth(stat, cur)),
       recent,
     };
-  }, [entries, cur]);
+  }, [entries, cur, includeExcluded]);
 
   const delta = (a: number, b: number) => (b ? Math.round(((a - b) / b) * 100) : null);
   const savingsRate = d.now.income ? Math.round((d.now.net / d.now.income) * 100) : null;
@@ -38,6 +40,7 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title="Dashboard" subtitle={`Overview for ${monthKeyLabel(cur)}`}>
+        <IncludeExcludedToggle />
         <button className="btn-primary hidden lg:inline-flex" onClick={openAdd}>
           <Plus size={16} /> Add entry
         </button>
