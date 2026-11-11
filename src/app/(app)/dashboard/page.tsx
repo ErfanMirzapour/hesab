@@ -67,7 +67,8 @@ export default function Dashboard() {
           <MonthlyBars data={d.series} />
         </section>
         <section className="card p-5">
-          <h2 className="mb-4 text-base font-bold">Spending by tag</h2>
+          <h2 className="text-base font-bold">Spending by tag</h2>
+          <p className="mb-4 text-xs text-muted">Expenses with multiple tags are split equally.</p>
           <TagDonut data={d.byTag} tagById={tagById} />
         </section>
       </div>

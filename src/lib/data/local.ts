@@ -6,18 +6,14 @@ const KEY = "hesab:v1";
 type DB = { entries: Entry[]; tags: Tag[] };
 
 function read(): DB {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as DB;
-  } catch {}
+  const raw = localStorage.getItem(KEY);
+  if (raw) return JSON.parse(raw) as DB;
   const db = sampleData();
   write(db);
   return db;
 }
 function write(db: DB) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(db));
-  } catch {}
+  localStorage.setItem(KEY, JSON.stringify(db));
 }
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
