@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 import { EntryModal } from "./EntryModal";
 
 const NAV = [
-  { href: "/", label: "Dashboard", icon: Home },
+  { href: "/dashboard", label: "Dashboard", icon: Home },
   { href: "/transactions", label: "Transactions", icon: List },
   { href: "/tags", label: "Tags", icon: TagIcon },
 ];
