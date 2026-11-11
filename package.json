@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@9.12.1",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.22.0"
   },
   "scripts": {
     "dev": "vite dev --port 3000",
@@ -29,7 +29,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/jalaali-js": "^1.2.0",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -39,6 +39,7 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
     "next": "15.5.29",
+    "nitro": "3.0.261103-rc",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vite": "^8.3.8"

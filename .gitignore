@@ -21,6 +21,8 @@
 /build
 /dist/
 /.vinext/
+/.output/
+/.nitro/
 
 # misc
 .DS_Store
