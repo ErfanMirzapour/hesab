@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function Modal({
   open,
@@ -72,16 +72,24 @@ export function ConfirmDialog({
   onConfirm: () => Promise<void> | void;
   onClose: () => void;
 }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (open) setError(null); }, [open]);
   return (
-    <Modal open={open} onClose={onClose} title={title} width={420}>
+    <Modal open={open} onClose={() => { if (!busy) onClose(); }} title={title} width={420}>
       <div className="px-6 pb-2 text-sm text-muted">{message}</div>
+      {error && <p role="alert" className="px-6 text-sm text-expense">{error}</p>}
       <div className="flex justify-end gap-2 px-6 py-5">
-        <button className="btn-secondary" onClick={onClose}>Cancel</button>
+        <button className="btn-secondary" disabled={busy} onClick={onClose}>Cancel</button>
         <button
           className="btn bg-expense text-white hover:bg-[#C9383D]"
+          disabled={busy}
           onClick={async () => {
-            await onConfirm();
-            onClose();
+            setBusy(true);
+            setError(null);
+            try { await onConfirm(); onClose(); }
+            catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+            finally { setBusy(false); }
           }}
         >
           {confirmLabel}

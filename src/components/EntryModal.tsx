@@ -117,7 +117,7 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
                 <input
                   type="time"
                   aria-label="Time"
-                  className="field w-[132px] shrink-0 tabular"
+                  className="field w-full shrink-0 tabular sm:w-[132px]"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
                 />

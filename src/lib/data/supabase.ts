@@ -10,40 +10,28 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 }
 
 export function supabaseBackend(sb: SupabaseClient): Backend {
-  async function setTags(entryId: string, tagIds: string[]) {
-    check(await sb.from("entry_tags").delete().eq("entry_id", entryId));
-    if (tagIds.length) {
-      check(await sb.from("entry_tags").insert(tagIds.map((tag_id) => ({ entry_id: entryId, tag_id }))));
-    }
+  async function saveEntry(id: string | null, input: EntryInput) {
+    check(await sb.rpc("save_entry", { entry_id: id, entry_data: input }));
   }
-  function row(input: EntryInput) {
-    const { tag_ids: _ignored, ...rest } = input;
-    void _ignored;
-    return rest;
+  async function pages<T>(query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+    const result: T[] = [];
+    const size = 500;
+    for (let from = 0; ; from += size) {
+      const rows = check(await query(from, from + size - 1)) ?? [];
+      result.push(...rows);
+      if (rows.length < size) return result;
+    }
   }
   return {
     async loadAll() {
-      const [e, t] = await Promise.all([
-        sb.from("entries").select("id,kind,amount,title,note,occurred_on,occurred_time,excluded,created_at,entry_tags(tag_id)").order("occurred_on", { ascending: false }),
-        sb.from("tags").select("id,name,color,created_at").order("name"),
+      const [entries, tags] = await Promise.all([
+        pages<EntryRow>((from, to) => sb.from("entries").select("id,kind,amount,title,note,occurred_on,occurred_time,excluded,created_at,entry_tags(tag_id)").order("occurred_on", { ascending: false }).order("id").range(from, to)),
+        pages<Tag>((from, to) => sb.from("tags").select("id,name,color,created_at").order("name").order("id").range(from, to)),
       ]);
-      const entries = (check(e) as EntryRow[]).map(({ entry_tags, ...r }) => ({
-        ...r,
-        amount: Number(r.amount),
-        // Postgres returns "HH:MM:SS".
-        occurred_time: r.occurred_time ? r.occurred_time.slice(0, 5) : null,
-        tag_ids: entry_tags.map((x) => x.tag_id),
-      }));
-      return { entries, tags: check(t) as Tag[] };
+      return { entries: entries.map(({ entry_tags, ...r }) => ({ ...r, amount: Number(r.amount), occurred_time: r.occurred_time ? r.occurred_time.slice(0, 5) : null, tag_ids: entry_tags.map((x) => x.tag_id) })), tags };
     },
-    async createEntry(input) {
-      const created = check(await sb.from("entries").insert(row(input)).select("id").single()) as { id: string };
-      await setTags(created.id, input.tag_ids);
-    },
-    async updateEntry(id, input) {
-      check(await sb.from("entries").update(row(input)).eq("id", id));
-      await setTags(id, input.tag_ids);
-    },
+    async createEntry(input) { await saveEntry(null, input); },
+    async updateEntry(id, input) { await saveEntry(id, input); },
     async deleteEntry(id) {
       check(await sb.from("entries").delete().eq("id", id));
     },
