@@ -110,7 +110,7 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
             </div>
             <div>
               <label className="label" htmlFor="date">Date <span className="font-normal text-muted">&amp; time</span></label>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <div className="min-w-0 flex-1">
                   <JalaliDateField id="date" value={date} onChange={setDate} />
                 </div>

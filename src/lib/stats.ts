@@ -66,8 +66,9 @@ export function tagStats(entries: Entry[], tags: Tag[]): TagStats[] {
     const dates = mine.map((e) => e.occurred_on).sort();
     const first = dates[0] ?? null;
     let monthsSpan = 1;
-    if (first) {
-      const fk = monthKey(first);
+    const firstCounted = mine.filter((e) => !e.excluded).map((e) => e.occurred_on).sort()[0];
+    if (firstCounted) {
+      const fk = monthKey(firstCounted);
       monthsSpan = (Math.floor(cur / 100) - Math.floor(fk / 100)) * 12 + (cur % 100) - (fk % 100) + 1;
     }
     const allExpense = totals(mine).expense;
