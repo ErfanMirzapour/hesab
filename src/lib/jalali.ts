@@ -30,6 +30,29 @@ export function todayIso(): string {
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
 }
 
+export function shiftDate(iso: string, days: number): string {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function weekStart(iso: string): string {
+  const day = new Date(`${iso}T00:00:00Z`).getUTCDay();
+  return shiftDate(iso, -((day + 1) % 7));
+}
+
+export function isIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  if (!Number.isFinite(date.getTime()) || !date.toISOString().startsWith(value)) return false;
+  try {
+    isoToJalali(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Current local time as "HH:MM". */
 export function nowTime(): string {
   const n = new Date();
@@ -53,8 +76,9 @@ export function monthLength(jy: number, jm: number) {
 }
 
 /** "9 Aban 1405" */
-export function formatJalali(iso: string): string {
+export function formatJalali(iso: string, short = false): string {
   const { jy, jm, jd } = isoToJalali(iso);
+  if (short) return `${jd} ${JALALI_MONTHS_SHORT[jm - 1]}`;
   return `${jd} ${JALALI_MONTHS[jm - 1]} ${jy}`;
 }
 

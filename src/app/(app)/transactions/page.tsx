@@ -7,7 +7,7 @@ import { JalaliDateField } from "@/components/JalaliDateField";
 import { ConfirmDialog } from "@/components/Modal";
 import { TagChip } from "@/components/TagChip";
 import { formatIRT } from "@/lib/format";
-import { compareEntries, monthKey, monthKeyLabel, monthRange, shiftMonthKey } from "@/lib/jalali";
+import { compareEntries, isIsoDate, monthKey, monthKeyLabel, monthRange, shiftMonthKey } from "@/lib/jalali";
 import { counted, currentMonthKey, totals } from "@/lib/stats";
 import { useStore } from "@/lib/store";
 import type { Entry, Kind } from "@/lib/types";
@@ -35,26 +35,47 @@ function inPeriod(iso: string, p: Exclude<Period, "month" | "custom">, cur: numb
 export default function TransactionsPage() {
   return (
     <Suspense>
-      <Transactions />
+      <TransactionFilters />
     </Suspense>
   );
 }
 
-function Transactions() {
+function TransactionFilters() {
   const params = useSearchParams();
+  const from = params.get("from");
+  const to = params.get("to");
+  const range: [string, string] | null = from && to && from <= to && isIsoDate(from) && isIsoDate(to) ? [from, to] : null;
+  const kind = params.get("kind");
+  return (
+    <Transactions
+      key={params.toString()}
+      initialTag={params.get("tag")}
+      initialKind={kind === "expense" || kind === "income" ? kind : "all"}
+      initialCounting={params.get("counting") === "counted" ? "counted" : "all"}
+      initialRange={range}
+    />
+  );
+}
+
+function Transactions({ initialTag, initialKind, initialCounting, initialRange }: {
+  initialTag: string | null;
+  initialKind: Kind | "all";
+  initialCounting: Counting;
+  initialRange: [string, string] | null;
+}) {
   const { entries, tags, tagById, loading, openAdd, deleteEntry, includeExcluded } = useStore();
   const [q, setQ] = useState("");
-  const [kind, setKind] = useState<Kind | "all">("all");
-  const [tagFilter, setTagFilter] = useState<string[]>(() => (params.get("tag") ? [params.get("tag")!] : []));
-  const [period, setPeriod] = useState<Period>("all");
-  const [counting, setCounting] = useState<Counting>("all");
+  const [kind, setKind] = useState(initialKind);
+  const [tagFilter, setTagFilter] = useState<string[]>(initialTag ? [initialTag] : []);
+  const [period, setPeriod] = useState<Period>(initialRange ? "custom" : "all");
+  const [counting, setCounting] = useState(initialCounting);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "date", dir: -1 });
   const [limit, setLimit] = useState(50);
   const [editing, setEditing] = useState<Entry | null>(null);
   const [deleting, setDeleting] = useState<Entry | null>(null);
   const cur = currentMonthKey();
   const [month, setMonth] = useState(cur);
-  const [[from, to], setRange] = useState(() => monthRange(cur));
+  const [[from, to], setRange] = useState(() => initialRange ?? monthRange(cur));
   const invalidRange = period === "custom" && from > to;
   const monthOptions = useMemo(
     () => [...new Set([cur, ...entries.map((entry) => monthKey(entry.occurred_on))])].sort((a, b) => b - a),
@@ -76,7 +97,7 @@ function Transactions() {
       (e) =>
         (kind === "all" || e.kind === kind) &&
         (counting === "all" || (counting === "excluded") === e.excluded) &&
-        (tagFilter.length === 0 || tagFilter.some((t) => e.tag_ids.includes(t))) &&
+        (tagFilter.length === 0 || tagFilter.some((tag) => tag === "untagged" ? e.tag_ids.length === 0 : e.tag_ids.includes(tag))) &&
         matchesPeriod(e.occurred_on) &&
         (!needle ||
           e.title.toLowerCase().includes(needle) ||
@@ -115,6 +136,7 @@ function Transactions() {
               <button
                 key={k}
                 onClick={() => setKind(k)}
+                aria-pressed={kind === k}
                 className={`h-8 rounded-lg px-3 text-sm font-medium capitalize cursor-pointer ${kind === k ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink"}`}
               >
                 {k === "all" ? "All" : k === "income" ? "Income" : "Expenses"}
@@ -172,7 +194,7 @@ function Transactions() {
           )}
         </div>
         {invalidRange && <p role="alert" className="text-sm text-expense">Choose an end date on or after the start date.</p>}
-        {tags.length > 0 && (
+        {(tags.length > 0 || tagFilter.includes("untagged")) && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-xs font-semibold text-muted">Tags</span>
             {tags.map((tag) => {
@@ -188,6 +210,16 @@ function Transactions() {
                 </button>
               );
             })}
+            {tagFilter.includes("untagged") && (
+              <button
+                type="button"
+                onClick={() => setTagFilter((filter) => filter.filter((tag) => tag !== "untagged"))}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand ring-1 ring-brand"
+                aria-label="Remove Untagged filter"
+              >
+                Untagged <X size={11} />
+              </button>
+            )}
           </div>
         )}
         {filtered ? (
