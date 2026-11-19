@@ -10,6 +10,10 @@ Stack: [Vinext](https://vinext.dev/) (Next.js App Router APIs on Vite 8) · Reac
 - **Transactions**: search, filter by type, tags, Jalali month and custom date range, sort by date / amount / title, add, edit and delete.
 - **Tags**: every tag with entry count, this month's amount and last use; edit name and color, see stats, merge into another tag, delete.
 
+## Install on iPhone
+
+Open the deployed Hesab site in Safari and complete any sign-in prompts. From Safari's Share menu, choose **Add to Home Screen**, turn on **Open as Web App** if shown, and tap **Add**. Launch Hesab from the new Home Screen icon.
+
 ## Running locally
 
 Requires Node.js 22.22+ and pnpm 9.12.1.
