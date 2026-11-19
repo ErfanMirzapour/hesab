@@ -1,7 +1,8 @@
-import type { Entry, EntryInput, Tag, TagInput } from "../types";
+import type { BalanceCheckpoint, Entry, EntryInput, Tag, TagInput } from "../types";
 
 export interface Backend {
-  loadAll(): Promise<{ entries: Entry[]; tags: Tag[] }>;
+  loadAll(): Promise<{ entries: Entry[]; tags: Tag[]; balanceCheckpoint: BalanceCheckpoint | null }>;
+  setBalance(amount: number): Promise<void>;
   createEntry(input: EntryInput): Promise<void>;
   updateEntry(id: string, input: EntryInput): Promise<void>;
   deleteEntry(id: string): Promise<void>;

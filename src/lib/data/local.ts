@@ -1,13 +1,24 @@
 import type { Backend } from "./backend";
-import type { Entry, Tag } from "../types";
+import type { BalanceCheckpoint, Entry, Tag } from "../types";
 import { sampleData } from "./sample";
 
 const KEY = "hesab:v1";
-type DB = { entries: Entry[]; tags: Tag[] };
+type DB = { entries: Entry[]; tags: Tag[]; balanceCheckpoint?: BalanceCheckpoint };
 
 function read(): DB {
   const raw = localStorage.getItem(KEY);
-  if (raw) return JSON.parse(raw) as DB;
+  if (raw) {
+    const db = JSON.parse(raw) as DB;
+    let hasLegacyNotes = false;
+    for (const entry of db.entries) {
+      if ("note" in entry) {
+        delete entry.note;
+        hasLegacyNotes = true;
+      }
+    }
+    if (hasLegacyNotes) write(db);
+    return db;
+  }
   const db = sampleData();
   write(db);
   return db;
@@ -24,7 +35,12 @@ export const localBackend: Backend = {
     const db = read();
     // Entries saved before time/exclusion existed lack these fields.
     const entries = db.entries.map((e) => ({ ...e, occurred_time: e.occurred_time ?? null, excluded: !!e.excluded }));
-    return { entries, tags: [...db.tags] };
+    return { entries, tags: db.tags, balanceCheckpoint: db.balanceCheckpoint ?? null };
+  },
+  async setBalance(amount) {
+    const db = read();
+    db.balanceCheckpoint = { amount, set_at: now() };
+    write(db);
   },
   async createEntry(input) {
     const db = read();

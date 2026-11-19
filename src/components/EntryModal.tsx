@@ -20,7 +20,6 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
   const [time, setTime] = useState("");
   const [excluded, setExcluded] = useState(false);
   const [tagIds, setTagIds] = useState<string[]>([]);
-  const [note, setNote] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
@@ -34,7 +33,6 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
     setTime(entry ? (entry.occurred_time ?? "") : nowTime());
     setExcluded(entry?.excluded ?? false);
     setTagIds(entry?.tag_ids ?? []);
-    setNote(entry?.note ?? "");
     setErr(null);
   }, [open, entry]);
 
@@ -46,7 +44,7 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
     setSaving(true);
     setErr(null);
     try {
-      const input = { kind, amount: n, title: title.trim(), note: note.trim() || null, occurred_on: date, occurred_time: time || null, excluded, tag_ids: tagIds };
+      const input = { kind, amount: n, title: title.trim(), occurred_on: date, occurred_time: time || null, excluded, tag_ids: tagIds };
       if (entry) await updateEntry(entry.id, input);
       else await createEntry(input);
       onClose();
@@ -126,10 +124,6 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
             <div>
               <label className="label">Tags</label>
               <TagPicker value={tagIds} onChange={setTagIds} />
-            </div>
-            <div>
-              <label className="label" htmlFor="note">Note <span className="font-normal text-muted">(optional)</span></label>
-              <textarea id="note" rows={2} className="field h-auto py-2.5" value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
             <button
               type="button"

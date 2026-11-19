@@ -1,11 +1,12 @@
 "use client";
 
 import { formatIRT } from "@/lib/format";
-import { counted, totals } from "@/lib/stats";
 import { useStore } from "@/lib/store";
-import { Home, List, LogOut, Plus, Tag as TagIcon, Wallet } from "lucide-react";
+import { Home, List, LogOut, Pencil, Plus, Tag as TagIcon, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { BalanceModal } from "./BalanceModal";
 import { EntryModal } from "./EntryModal";
 
 const NAV = [
@@ -16,8 +17,8 @@ const NAV = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const { entries, loading, error, localMode, signOut, addOpen, closeAdd, openAdd, includeExcluded } = useStore();
-  const balance = totals(counted(entries, includeExcluded)).net;
+  const { balance, loading, error, localMode, signOut, addOpen, closeAdd, openAdd } = useStore();
+  const [balanceOpen, setBalanceOpen] = useState(false);
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
   return (
@@ -37,7 +38,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ))}
         <div className="flex-1" />
         <div className="rounded-xl bg-brand-soft p-3.5">
-          <div className="text-xs font-medium text-muted">Current balance</div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-medium text-muted">Current balance</div>
+            <button type="button" onClick={() => setBalanceOpen(true)} disabled={loading || !!error} className="icon-btn size-7" aria-label="Edit balance" title="Edit balance">
+              <Pencil size={14} />
+            </button>
+          </div>
           <div className={`mt-1 text-base font-bold tabular ${balance < 0 ? "text-expense" : "text-brand"}`}>
             {loading ? "…" : formatIRT(balance)}
           </div>
@@ -53,7 +59,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur lg:hidden">
           <Logo compact />
           <div className="flex-1" />
-          <div className={`text-sm font-bold tabular ${balance < 0 ? "text-expense" : "text-brand"}`}>{loading ? "" : formatIRT(balance)}</div>
+          <button type="button" onClick={() => setBalanceOpen(true)} disabled={loading || !!error} aria-label="Edit balance" className={`flex min-h-9 items-center gap-2 text-sm font-bold tabular cursor-pointer ${balance < 0 ? "text-expense" : "text-brand"}`}>
+            {loading ? "…" : formatIRT(balance)} <Pencil size={14} />
+          </button>
         </header>
         {localMode && (
           <div className="bg-[#FEF7E0] px-4 py-2 text-center text-xs text-[#713B12]">
@@ -82,6 +90,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Plus size={24} />
         </button>
       </div>
+      <BalanceModal open={balanceOpen} onClose={() => setBalanceOpen(false)} />
       <EntryModal open={addOpen} onClose={closeAdd} />
     </div>
   );

@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 export default function Dashboard() {
-  const { entries, tagById, loading, openAdd, includeExcluded } = useStore();
+  const { entries, balance, balanceCheckpoint, tagById, loading, openAdd, includeExcluded } = useStore();
   const [editing, setEditing] = useState<Entry | null>(null);
   const cur = currentMonthKey();
 
@@ -25,7 +25,6 @@ export default function Dashboard() {
     const prev = totals(inMonth(stat, shiftMonthKey(cur, -1)));
     const recent = [...entries].sort((a, b) => compareEntries(b, a)).slice(0, 7);
     return {
-      balance: totals(stat).net,
       now,
       prev,
       series: monthlySeries(stat, 6, cur),
@@ -47,7 +46,7 @@ export default function Dashboard() {
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Balance" value={d.balance} icon={<Wallet size={18} />} tone="brand" hint="All time" loading={loading} />
+        <Stat label="Balance" value={balance} icon={<Wallet size={18} />} tone="brand" hint={balanceCheckpoint ? "Since last balance edit" : "All time"} loading={loading} />
         <Stat label="Income this month" value={d.now.income} icon={<ArrowDownLeft size={18} />} tone="income" delta={delta(d.now.income, d.prev.income)} loading={loading} />
         <Stat label="Expenses this month" value={d.now.expense} icon={<ArrowUpRight size={18} />} tone="expense" delta={delta(d.now.expense, d.prev.expense)} invertDelta loading={loading} />
         <Stat

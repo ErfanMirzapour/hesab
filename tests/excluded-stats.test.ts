@@ -6,7 +6,7 @@ import type { Entry, Tag } from '../src/lib/types';
 
 test('older excluded entries do not dilute monthly average', () => {
   const tag: Tag = { id: 't', name: 'test', color: '#000000', created_at: '' };
-  const entry: Entry = { id: '1', kind: 'expense', amount: 120, title: 'test', note: null, occurred_on: todayIso(), occurred_time: null, excluded: false, created_at: '', tag_ids: ['t'] };
+  const entry: Entry = { id: '1', kind: 'expense', amount: 120, title: 'test', occurred_on: todayIso(), occurred_time: null, excluded: false, created_at: '', tag_ids: ['t'] };
   const old = monthRange(shiftMonthKey(monthKey(todayIso()), -11))[0];
   const stats = tagStats([entry, { ...entry, id: '2', occurred_on: old, excluded: true }], [tag])[0];
   assert.equal(stats.monthlyAverage, 120);
@@ -15,7 +15,7 @@ test('older excluded entries do not dilute monthly average', () => {
 });
 
 test('counted() brings excluded entries back into the totals only when asked', () => {
-  const base: Entry = { id: '1', kind: 'expense', amount: 100, title: 't', note: null, occurred_on: todayIso(), occurred_time: null, excluded: false, created_at: '', tag_ids: [] };
+  const base: Entry = { id: '1', kind: 'expense', amount: 100, title: 't', occurred_on: todayIso(), occurred_time: null, excluded: false, created_at: '', tag_ids: [] };
   const list = [base, { ...base, id: '2', amount: 50, excluded: true }];
   assert.equal(totals(counted(list, false)).expense, 100);
   assert.equal(totals(counted(list, true)).expense, 150);

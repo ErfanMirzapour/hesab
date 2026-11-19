@@ -6,8 +6,8 @@ Stack: Next.js 15 (App Router) · Supabase (auth + Postgres with row-level secur
 
 ## Pages
 
-- **Dashboard**: balance, this month's income / expenses / savings, 6-month income vs expenses bars, spending-by-tag donut, recent entries.
-- **Transactions**: search, filter by type, tags and period, sort by date / amount / title, add, edit and delete.
+- **Dashboard**: editable balance, this month's income / expenses / savings, 6-month income vs expenses bars, spending-by-tag donut, recent entries.
+- **Transactions**: search, filter by type, tags, Jalali month and custom date range, sort by date / amount / title, add, edit and delete.
 - **Tags**: every tag with entry count, this month's amount and last use; edit name and color, see stats, merge into another tag, delete.
 
 ## Running locally
@@ -20,17 +20,17 @@ pnpm dev
 
 Set `NEXT_PUBLIC_LOCAL_MODE=1` to try the app without Supabase. Data then lives in the browser's localStorage and is seeded with sample entries.
 
-## Public deployment
+## Private deployment
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the deployed app, apply the database migration, and configure the production origin in Supabase Authentication's URL settings so confirmation emails return to the site. Enable sign-ups if visitors should be able to create accounts. Do not use local mode for a shared account-based deployment: it stores data only in each browser.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel and enable Vercel Authentication for All Deployments. Use your existing Supabase account and disable new sign-ups in Supabase Authentication. Keep local mode off on Vercel.
 
-Set `NEXT_PUBLIC_SITE_URL` to the public production origin (for example `https://example.com`) at build time. This supplies the canonical URL and sitemap. The public home page is indexable; the dashboard, transactions, tags, and login pages are excluded from search indexing. Submit `/sitemap.xml` to your search engine's webmaster tools after deployment if desired. Indexing is ultimately controlled by each search engine.
+Deploy the updated `sms-import` Supabase Edge Function with its existing per-user import-token authentication. Apply the balance migration before deploying the app. Apply the note-removal migration after both the updated app and Edge Function are live. It archives previous notes in a private database schema.
+
+The balance defaults to total income minus expenses. Saving a balance sets a new starting amount. Transactions recorded after the save update it, including entries with earlier transaction dates. Editing the balance again starts a new calculation.
 
 ## Database
 
 The schema is in `supabase/migrations/`. Apply it with the Supabase CLI (`supabase db push`) or paste it into the SQL editor. Every table has RLS so each signed-in user only sees their own rows. Amounts are stored as whole toman in a `bigint`.
-
-After creating your own account, you can turn off new sign-ups in Supabase (Authentication → Sign In / Providers → "Allow new users to sign up") so nobody else can register.
 
 ## Checks
 
