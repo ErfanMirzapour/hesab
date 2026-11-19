@@ -1,10 +1,11 @@
 "use client";
 
 import { formatCompact, formatIRT } from "@/lib/format";
-import { monthKeyLabel } from "@/lib/jalali";
+import { formatJalali, monthKeyLabel } from "@/lib/jalali";
 import { tagPalette } from "@/lib/colors";
+import type { SpendingBucket } from "@/lib/dashboard";
 import type { Tag } from "@/lib/types";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 const INCOME = "#12B76A";
 const EXPENSE = "#E5484D";
@@ -40,6 +41,50 @@ export function MonthlyBars({ data }: { data: { key: number; income: number; exp
       </ResponsiveContainer>
     </div>
   );
+}
+
+type SummaryPoint = { label: string; detail: string; value: number };
+
+function SummaryBars({ data, name, signed = false }: { data: SummaryPoint[]; name: string; signed?: boolean }) {
+  const points = new Map(data.map((point) => [point.detail, point.label]));
+  return (
+    <div className="h-52 min-w-0 sm:h-56">
+      <ResponsiveContainer>
+        <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="#EEF0F3" />
+          <XAxis dataKey="detail" tickFormatter={(key: string) => points.get(key) ?? key} minTickGap={14} interval="preserveStartEnd" tickLine={false} axisLine={false} tick={{ fill: "#667085", fontSize: 11 }} />
+          <YAxis allowDecimals={false} tickFormatter={formatCompact} tickLine={false} axisLine={false} width={44} tick={{ fill: "#667085", fontSize: 11 }} />
+          <ReferenceLine y={0} stroke="#98A2B3" />
+          <Tooltip
+            formatter={(value) => formatIRT(Number(value))}
+            cursor={{ fill: "#F2F4F7" }}
+            contentStyle={{ borderRadius: 10, borderColor: "#E4E7EC", fontSize: 12 }}
+          />
+          <Bar dataKey="value" name={name} fill={EXPENSE} maxBarSize={36} isAnimationActive={false}>
+            {signed ? data.map(({ detail, value }) => <Cell key={detail} fill={value < 0 ? EXPENSE : "#0F766E"} />) : null}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function SpendingBars({ data }: { data: SpendingBucket[] }) {
+  const points = data.map(({ start, end, expense }) => ({
+    label: formatJalali(start, true),
+    detail: start === end ? formatJalali(start) : `${formatJalali(start, true)} – ${formatJalali(end)}`,
+    value: expense,
+  }));
+  return <SummaryBars data={points} name="Expenses" />;
+}
+
+export function NetCashFlowBars({ data, currentMonth }: { data: { key: number; income: number; expense: number }[]; currentMonth: number }) {
+  const points = data.map(({ key, income, expense }) => ({
+    label: monthKeyLabel(key, true),
+    detail: `${monthKeyLabel(key)}${key === currentMonth ? " to date" : ""}`,
+    value: income - expense,
+  }));
+  return <SummaryBars data={points} name="Net cash flow" signed />;
 }
 
 export function TagDonut({ data, tagById }: { data: { tagId: string | null; amount: number }[]; tagById: Map<string, Tag> }) {
