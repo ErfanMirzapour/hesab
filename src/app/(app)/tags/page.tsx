@@ -7,7 +7,7 @@ import { TAG_COLORS } from "@/lib/colors";
 import { formatIRT } from "@/lib/format";
 import { useMedia } from "@/lib/hooks/useMedia";
 import { JALALI_MONTHS, formatJalali, isoToJalali, monthKeyLabel } from "@/lib/jalali";
-import { currentMonthKey, tagStats, type TagStats } from "@/lib/stats";
+import { counted, currentMonthKey, tagStats, type TagStats } from "@/lib/stats";
 import { useStore } from "@/lib/store";
 import { ArrowDown, ArrowUp, Check, GitMerge, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import Link from "next/link";
@@ -17,14 +17,14 @@ type SortKey = "name" | "count" | "month" | "last";
 type Selection = { mode: "edit"; id: string } | { mode: "new" } | null;
 
 export default function TagsPage() {
-  const { entries, tags, loading, deleteTag } = useStore();
+  const { entries, tags, loading, deleteTag, includeExcluded } = useStore();
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "month", dir: -1 });
   const [sel, setSel] = useState<Selection>(null);
   const [deleting, setDeleting] = useState<TagStats | null>(null);
   const wide = useMedia("(min-width: 1024px)");
 
-  const stats = useMemo(() => tagStats(entries, tags), [entries, tags]);
+  const stats = useMemo(() => tagStats(counted(entries, includeExcluded), tags), [entries, tags, includeExcluded]);
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const cmp: Record<SortKey, (a: TagStats, b: TagStats) => number> = {

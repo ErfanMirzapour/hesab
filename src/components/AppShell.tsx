@@ -1,7 +1,7 @@
 "use client";
 
 import { formatIRT } from "@/lib/format";
-import { totals } from "@/lib/stats";
+import { counted, totals } from "@/lib/stats";
 import { useStore } from "@/lib/store";
 import { Home, List, LogOut, Plus, Tag as TagIcon, Wallet } from "lucide-react";
 import Link from "next/link";
@@ -16,8 +16,8 @@ const NAV = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const { entries, loading, error, localMode, signOut, addOpen, closeAdd, openAdd } = useStore();
-  const balance = totals(entries).net;
+  const { entries, loading, error, localMode, signOut, addOpen, closeAdd, openAdd, includeExcluded } = useStore();
+  const balance = totals(counted(entries, includeExcluded)).net;
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
   return (
