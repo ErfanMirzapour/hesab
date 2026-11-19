@@ -58,3 +58,11 @@ The schema is in `supabase/migrations/`. Apply it with the Supabase CLI (`supaba
 Run `pnpm lint`, `pnpm test`, and `pnpm build`. CI runs these on pushes and pull requests. Apply database migrations before deploying code that depends on them.
 
 The spending-by-tag chart divides an expense equally across its tags so its total matches actual spending. Tag detail statistics still attribute the full expense to each tag.
+
+## Releasing a version
+
+1. Update `version` in `package.json`. Use a patch bump for fixes and a minor bump for features. Use a minor bump for breaking changes during `0.x` development, and a major bump for breaking changes once the app reaches `1.0.0`.
+2. Add the matching version and user-facing notes at the top of `src/lib/releases.ts`, keeping earlier entries below it. CI checks that the latest entry matches the app version.
+3. After merging the release changes, tag the release commit with `git tag -a vX.Y.Z -m "Release vX.Y.Z" <release-commit>` and push the tag with `git push origin vX.Y.Z`. Build or deploy that commit to ship the release.
+
+The app shows the version from `package.json` in the desktop sidebar and mobile header. Selecting it opens the release notes.
