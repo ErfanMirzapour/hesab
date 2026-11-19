@@ -1,6 +1,10 @@
-import type { Kind } from "./types";
+import type { Entry, Kind } from "./types";
 
 const nf = new Intl.NumberFormat("en-US");
+
+export function formatEntryTitle(title: Entry["title"]): string {
+  return title ?? "Untitled entry";
+}
 
 /** "1,850,000 IRT" */
 export function formatIRT(n: number): string {

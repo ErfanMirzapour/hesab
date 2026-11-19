@@ -1,6 +1,6 @@
 "use client";
 
-import { formatSigned } from "@/lib/format";
+import { formatEntryTitle, formatSigned } from "@/lib/format";
 import { formatJalali } from "@/lib/jalali";
 import { useStore } from "@/lib/store";
 import type { Entry } from "@/lib/types";
@@ -50,7 +50,7 @@ export function EntryRow({ entry, onEdit }: { entry: Entry; onEdit: (e: Entry) =
     <button onClick={() => onEdit(entry)} className={`flex w-full items-center gap-3 px-5 py-3 text-left transition hover:bg-subtle cursor-pointer ${entry.excluded ? "opacity-60" : ""}`}>
       <KindIcon kind={entry.kind} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{entry.title}</div>
+        <div className="truncate text-sm font-medium">{formatEntryTitle(entry.title)}</div>
         <div className="mt-0.5 flex items-center gap-2 text-xs text-muted">
           <DateTime entry={entry} />
           {entry.excluded && <ExcludedBadge />}

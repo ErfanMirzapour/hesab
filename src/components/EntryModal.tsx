@@ -1,6 +1,6 @@
 "use client";
 
-import { formatNumber, parseAmount } from "@/lib/format";
+import { formatEntryTitle, formatNumber, parseAmount } from "@/lib/format";
 import { formatJalali, nowTime, todayIso } from "@/lib/jalali";
 import { useStore } from "@/lib/store";
 import type { Entry, Kind } from "@/lib/types";
@@ -40,11 +40,10 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
     e.preventDefault();
     const n = parseAmount(amount);
     if (!n || n <= 0) return setErr("Enter an amount greater than zero.");
-    if (!title.trim()) return setErr("Give the entry a short title.");
     setSaving(true);
     setErr(null);
     try {
-      const input = { kind, amount: n, title: title.trim(), occurred_on: date, occurred_time: time || null, excluded, tag_ids: tagIds };
+      const input = { kind, amount: n, title: title.trim() || null, occurred_on: date, occurred_time: time || null, excluded, tag_ids: tagIds };
       if (entry) await updateEntry(entry.id, input);
       else await createEntry(input);
       onClose();
@@ -103,7 +102,7 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
               </div>
             </div>
             <div>
-              <label className="label" htmlFor="title">Title</label>
+              <label className="label" htmlFor="title">Title <span className="font-normal text-muted">(optional)</span></label>
               <input id="title" className="field" placeholder={kind === "expense" ? "e.g. Groceries at Refah" : "e.g. Monthly salary"} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
             </div>
             <div>
@@ -160,7 +159,7 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
         open={confirmDel}
         onClose={() => setConfirmDel(false)}
         title="Delete this entry?"
-        message={<>“{entry?.title}” will be removed. This can’t be undone.</>}
+        message={<>“{formatEntryTitle(entry?.title ?? null)}” will be removed. This can’t be undone.</>}
         onConfirm={async () => {
           if (entry) await deleteEntry(entry.id);
           onClose();
