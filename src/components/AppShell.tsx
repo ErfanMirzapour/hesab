@@ -15,11 +15,22 @@ const NAV = [
   { href: "/tags", label: "Tags", icon: TagIcon },
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, version }: { children: React.ReactNode; version: string }) {
   const path = usePathname();
   const { balance, loading, error, localMode, signOut, addOpen, closeAdd, openAdd } = useStore();
   const [balanceOpen, setBalanceOpen] = useState(false);
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const onReleaseNotes = path === "/release-notes";
+  const versionLink = (
+    <Link
+      href="/release-notes"
+      aria-label={`Version ${version}, release notes`}
+      aria-current={onReleaseNotes ? "page" : undefined}
+      className="inline-flex min-h-6 items-center rounded-sm text-xs text-muted underline underline-offset-2 hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-[current=page]:font-semibold"
+    >
+      <bdi>v{version}</bdi>
+    </Link>
+  );
 
   return (
     <div className="flex min-h-dvh">
@@ -53,11 +64,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <LogOut size={16} /> Sign out
           </button>
         )}
+        <div className="px-3">{versionLink}</div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur lg:hidden">
-          <Logo compact />
+          <Logo versionLink={versionLink} />
           <div className="flex-1" />
           <button type="button" onClick={() => setBalanceOpen(true)} disabled={loading || !!error} aria-label="Edit balance" className={`flex min-h-9 items-center gap-2 text-sm font-bold tabular cursor-pointer ${balance < 0 ? "text-expense" : "text-brand"}`}>
             {loading ? "…" : formatIRT(balance)} <Pencil size={14} />
@@ -69,7 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-8 lg:pb-10">
-          {error ? (
+          {error && !onReleaseNotes ? (
             <div className="card p-6 text-sm text-expense">Couldn’t load your data: {error}</div>
           ) : (
             children
@@ -96,15 +108,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Logo({ compact }: { compact?: boolean }) {
+function Logo({ versionLink }: { versionLink?: React.ReactNode }) {
   return (
-    <div className={`flex items-center gap-2.5 ${compact ? "" : "pb-5 pl-2"}`}>
-      <div className="flex size-8 items-center justify-center rounded-[9px] bg-brand text-white">
+    <div className={`flex items-center gap-2.5 ${versionLink ? "" : "pb-5 ps-2"}`}>
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-brand text-white">
         <Wallet size={18} />
       </div>
       <div>
         <div className="text-[17px] leading-tight font-bold">Hesab</div>
-        {!compact && <div className="text-[11px] text-muted">Personal finance · IRT</div>}
+        {versionLink ?? <div className="text-[11px] text-muted">Personal finance · IRT</div>}
       </div>
     </div>
   );
