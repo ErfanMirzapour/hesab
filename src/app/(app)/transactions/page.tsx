@@ -6,7 +6,7 @@ import { Amount, DateTime, ExcludedBadge, KindIcon, RowActions } from "@/compone
 import { JalaliDateField } from "@/components/JalaliDateField";
 import { ConfirmDialog } from "@/components/Modal";
 import { TagChip } from "@/components/TagChip";
-import { formatIRT } from "@/lib/format";
+import { formatEntryTitle, formatIRT } from "@/lib/format";
 import { compareEntries, isIsoDate, monthKey, monthKeyLabel, monthRange, shiftMonthKey } from "@/lib/jalali";
 import { counted, currentMonthKey, totals } from "@/lib/stats";
 import { useStore } from "@/lib/store";
@@ -100,13 +100,13 @@ function Transactions({ initialTag, initialKind, initialCounting, initialRange }
         (tagFilter.length === 0 || tagFilter.some((tag) => tag === "untagged" ? e.tag_ids.length === 0 : e.tag_ids.includes(tag))) &&
         matchesPeriod(e.occurred_on) &&
         (!needle ||
-          e.title.toLowerCase().includes(needle) ||
+          e.title?.toLowerCase().includes(needle) ||
           e.tag_ids.some((id) => tagById.get(id)?.name.toLowerCase().includes(needle))),
     );
     const cmp: Record<SortKey, (a: Entry, b: Entry) => number> = {
       date: compareEntries,
       amount: (a, b) => a.amount - b.amount,
-      title: (a, b) => a.title.localeCompare(b.title),
+      title: (a, b) => (a.title ?? "").localeCompare(b.title ?? ""),
     };
     return out.sort((a, b) => cmp[sort.key](a, b) * sort.dir);
   }, [entries, q, kind, counting, tagFilter, period, month, from, to, invalidRange, sort, cur, tagById]);
@@ -262,7 +262,7 @@ function Transactions({ initialTag, initialKind, initialCounting, initialRange }
                     <KindIcon kind={e.kind} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium">{e.title}</span>
+                        <span className="font-medium">{formatEntryTitle(e)}</span>
                         {e.excluded && <ExcludedBadge />}
                       </div>
                     </div>
@@ -294,7 +294,7 @@ function Transactions({ initialTag, initialKind, initialCounting, initialRange }
                 <KindIcon kind={e.kind} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start gap-2">
-                    <div className="min-w-0 flex-1 truncate text-sm font-medium">{e.title}</div>
+                    <div className="min-w-0 flex-1 truncate text-sm font-medium">{formatEntryTitle(e)}</div>
                     <Amount entry={e} className="text-sm" />
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
@@ -328,7 +328,7 @@ function Transactions({ initialTag, initialKind, initialCounting, initialRange }
         open={!!deleting}
         onClose={() => setDeleting(null)}
         title="Delete this entry?"
-        message={<>“{deleting?.title}” ({deleting && formatIRT(deleting.amount)}) will be removed. This can’t be undone.</>}
+        message={deleting && <>“{formatEntryTitle(deleting)}” ({formatIRT(deleting.amount)}) will be removed. This can’t be undone.</>}
         onConfirm={async () => { if (deleting) await deleteEntry(deleting.id); }}
       />
     </>

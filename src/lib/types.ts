@@ -12,7 +12,7 @@ export interface Entry {
   kind: Kind;
   /** Whole toman. */
   amount: number;
-  title: string;
+  title: string | null;
   /** ISO date, YYYY-MM-DD (Gregorian). */
   occurred_on: string;
   /** Time of day, "HH:MM" (24h), or null when unknown. */
