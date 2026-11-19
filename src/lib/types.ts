@@ -13,7 +13,6 @@ export interface Entry {
   /** Whole toman. */
   amount: number;
   title: string;
-  note: string | null;
   /** ISO date, YYYY-MM-DD (Gregorian). */
   occurred_on: string;
   /** Time of day, "HH:MM" (24h), or null when unknown. */
@@ -22,6 +21,11 @@ export interface Entry {
   excluded: boolean;
   created_at: string;
   tag_ids: string[];
+}
+
+export interface BalanceCheckpoint {
+  amount: number;
+  set_at: string;
 }
 
 export type EntryInput = Omit<Entry, "id" | "created_at">;

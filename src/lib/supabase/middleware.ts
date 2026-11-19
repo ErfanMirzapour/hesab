@@ -21,16 +21,19 @@ export async function updateSession(request: NextRequest) {
   const signedIn = !!data?.claims;
   const path = request.nextUrl.pathname;
   const onLogin = path === "/login";
-  const isPublic = path === "/" || path === "/robots.txt" || path === "/sitemap.xml";
-  if (!signedIn && !onLogin && !isPublic) {
+  const isPublic = path === "/robots.txt";
+  const redirect = (path: string) => {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+    url.pathname = path;
+    const result = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((cookie) => result.cookies.set(cookie));
+    return result;
+  };
+  if (!signedIn && !onLogin && !isPublic) {
+    return redirect("/login");
   }
   if (signedIn && onLogin) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+    return redirect("/dashboard");
   }
   return response;
 }

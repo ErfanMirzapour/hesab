@@ -4,10 +4,12 @@ import { ChevronDown } from "lucide-react";
 import { JALALI_MONTHS, isoToJalali, jalaliToIso, monthLength, todayIso } from "@/lib/jalali";
 
 /** Day / month / year selects in the Jalali calendar; value is a Gregorian ISO date. */
-export function JalaliDateField({ value, onChange, id }: { value: string; onChange: (iso: string) => void; id?: string }) {
+export function JalaliDateField({ value, onChange, id, minYear, maxYear }: { value: string; onChange: (iso: string) => void; id?: string; minYear?: number; maxYear?: number }) {
   const { jy, jm, jd } = isoToJalali(value);
   const thisYear = isoToJalali(todayIso()).jy;
-  const years = Array.from({ length: 8 }, (_, i) => thisYear - 6 + i);
+  const firstYear = Math.min(thisYear - 6, jy, minYear ?? jy);
+  const lastYear = Math.max(thisYear + 1, jy, maxYear ?? jy);
+  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
   const days = monthLength(jy, jm);
   const set = (y: number, m: number, d: number) => onChange(jalaliToIso({ jy: y, jm: m, jd: Math.min(d, monthLength(y, m)) }));
   const sel = "field appearance-none pr-8";

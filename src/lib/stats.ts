@@ -1,4 +1,4 @@
-import type { Entry, Tag } from "./types";
+import type { BalanceCheckpoint, Entry, Tag } from "./types";
 import { monthKey, shiftMonthKey, todayIso } from "./jalali";
 
 export function currentMonthKey() {
@@ -23,6 +23,17 @@ export function totals(entries: Entry[]) {
     else expense += e.amount;
   }
   return { income, expense, net: income - expense };
+}
+
+export function currentBalance(entries: Entry[], checkpoint: BalanceCheckpoint | null, includeExcluded: boolean) {
+  const since = checkpoint ? Date.parse(checkpoint.set_at) : -Infinity;
+  let balance = checkpoint?.amount ?? 0;
+  for (const entry of entries) {
+    if (entry.excluded && !includeExcluded) continue;
+    if (checkpoint && Date.parse(entry.created_at) <= since) continue;
+    balance += entry.kind === "income" ? entry.amount : -entry.amount;
+  }
+  return balance;
 }
 
 export function inMonth(entries: Entry[], key: number) {

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Backend } from "./backend";
-import type { Entry, EntryInput, Tag } from "../types";
+import type { BalanceCheckpoint, Entry, EntryInput, Tag } from "../types";
 
 type EntryRow = Omit<Entry, "tag_ids"> & { entry_tags: { tag_id: string }[] };
 
@@ -24,11 +24,16 @@ export function supabaseBackend(sb: SupabaseClient): Backend {
   }
   return {
     async loadAll() {
-      const [entries, tags] = await Promise.all([
-        pages<EntryRow>((from, to) => sb.from("entries").select("id,kind,amount,title,note,occurred_on,occurred_time,excluded,created_at,entry_tags(tag_id)").order("occurred_on", { ascending: false }).order("id").range(from, to)),
+      const [entries, tags, checkpoint] = await Promise.all([
+        pages<EntryRow>((from, to) => sb.from("entries").select("id,kind,amount,title,occurred_on,occurred_time,excluded,created_at,entry_tags(tag_id)").order("occurred_on", { ascending: false }).order("id").range(from, to)),
         pages<Tag>((from, to) => sb.from("tags").select("id,name,color,created_at").order("name").order("id").range(from, to)),
+        sb.from("balance_checkpoints").select("amount,set_at").maybeSingle<BalanceCheckpoint>(),
       ]);
-      return { entries: entries.map(({ entry_tags, ...r }) => ({ ...r, amount: Number(r.amount), occurred_time: r.occurred_time ? r.occurred_time.slice(0, 5) : null, tag_ids: entry_tags.map((x) => x.tag_id) })), tags };
+      const balanceCheckpoint = check(checkpoint);
+      return { entries: entries.map(({ entry_tags, ...r }) => ({ ...r, amount: Number(r.amount), occurred_time: r.occurred_time ? r.occurred_time.slice(0, 5) : null, tag_ids: entry_tags.map((x) => x.tag_id) })), tags, balanceCheckpoint: balanceCheckpoint && { ...balanceCheckpoint, amount: Number(balanceCheckpoint.amount) } };
+    },
+    async setBalance(amount) {
+      check(await sb.rpc("set_balance", { new_amount: amount }));
     },
     async createEntry(input) { await saveEntry(null, input); },
     async updateEntry(id, input) { await saveEntry(id, input); },

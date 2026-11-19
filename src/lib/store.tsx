@@ -5,13 +5,17 @@ import type { Backend } from "./data/backend";
 import { LOCAL_MODE } from "./data/backend";
 import { localBackend } from "./data/local";
 import { supabaseBackend } from "./data/supabase";
+import { currentBalance } from "./stats";
 import { createClient } from "./supabase/client";
-import type { Entry, EntryInput, Tag, TagInput } from "./types";
+import type { BalanceCheckpoint, Entry, EntryInput, Tag, TagInput } from "./types";
 
 interface Store {
   entries: Entry[];
   tags: Tag[];
   tagById: Map<string, Tag>;
+  balance: number;
+  balanceCheckpoint: BalanceCheckpoint | null;
+  setBalance(amount: number): Promise<void>;
   loading: boolean;
   error: string | null;
   localMode: boolean;
@@ -40,6 +44,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [backend] = useState<Backend>(() => (LOCAL_MODE ? localBackend : supabaseBackend(createClient())));
   const [entries, setEntries] = useState<Entry[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
+  const [balanceCheckpoint, setBalanceCheckpoint] = useState<BalanceCheckpoint | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -64,6 +69,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const d = await backend.loadAll();
       setEntries(d.entries);
       setTags(d.tags);
+      setBalanceCheckpoint(d.balanceCheckpoint);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -88,6 +94,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       entries,
       tags,
       tagById: new Map(tags.map((t) => [t.id, t])),
+      balance: currentBalance(entries, balanceCheckpoint, includeExcluded),
+      balanceCheckpoint,
+      setBalance: wrap(backend.setBalance),
       loading,
       error,
       localMode: LOCAL_MODE,
@@ -109,7 +118,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       closeAdd: () => setAddOpen(false),
       addOpen,
     };
-  }, [entries, tags, loading, error, backend, reload, addOpen, includeExcluded, setIncludeExcluded]);
+  }, [entries, tags, balanceCheckpoint, loading, error, backend, reload, addOpen, includeExcluded, setIncludeExcluded]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }
