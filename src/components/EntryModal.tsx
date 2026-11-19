@@ -159,7 +159,7 @@ export function EntryModal({ open, onClose, entry }: { open: boolean; onClose: (
         open={confirmDel}
         onClose={() => setConfirmDel(false)}
         title="Delete this entry?"
-        message={<>“{formatEntryTitle(entry?.title ?? null)}” will be removed. This can’t be undone.</>}
+        message={entry && <>“{formatEntryTitle(entry)}” will be removed. This can’t be undone.</>}
         onConfirm={async () => {
           if (entry) await deleteEntry(entry.id);
           onClose();

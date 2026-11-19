@@ -2,8 +2,8 @@ import type { Entry, Kind } from "./types";
 
 const nf = new Intl.NumberFormat("en-US");
 
-export function formatEntryTitle(title: Entry["title"]): string {
-  return title ?? "Untitled entry";
+export function formatEntryTitle({ title, kind }: Pick<Entry, "title" | "kind">): string {
+  return title ?? (kind === "income" ? "Income" : "Expense");
 }
 
 /** "1,850,000 IRT" */

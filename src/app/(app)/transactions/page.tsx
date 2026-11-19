@@ -262,7 +262,7 @@ function Transactions({ initialTag, initialKind, initialCounting, initialRange }
                     <KindIcon kind={e.kind} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium">{formatEntryTitle(e.title)}</span>
+                        <span className="font-medium">{formatEntryTitle(e)}</span>
                         {e.excluded && <ExcludedBadge />}
                       </div>
                     </div>
@@ -294,7 +294,7 @@ function Transactions({ initialTag, initialKind, initialCounting, initialRange }
                 <KindIcon kind={e.kind} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start gap-2">
-                    <div className="min-w-0 flex-1 truncate text-sm font-medium">{formatEntryTitle(e.title)}</div>
+                    <div className="min-w-0 flex-1 truncate text-sm font-medium">{formatEntryTitle(e)}</div>
                     <Amount entry={e} className="text-sm" />
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
@@ -328,7 +328,7 @@ function Transactions({ initialTag, initialKind, initialCounting, initialRange }
         open={!!deleting}
         onClose={() => setDeleting(null)}
         title="Delete this entry?"
-        message={<>“{formatEntryTitle(deleting?.title ?? null)}” ({deleting && formatIRT(deleting.amount)}) will be removed. This can’t be undone.</>}
+        message={deleting && <>“{formatEntryTitle(deleting)}” ({formatIRT(deleting.amount)}) will be removed. This can’t be undone.</>}
         onConfirm={async () => { if (deleting) await deleteEntry(deleting.id); }}
       />
     </>
