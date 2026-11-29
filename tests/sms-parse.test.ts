@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseBluSms } from '../supabase/functions/sms-import/parse';
 
 const sms = (time: string, date: string) =>
-  `بلو\nبرداشت پول\nعرفان عزیز، 18,198,000ریال از حساب شما پرید.\nموجودی: 147,500,291 ریال\n${time}\n${date}`;
+  `بلو\nبرداشت پول\n18,198,000ریال از حساب شما پرید.\nموجودی: 147,500,291 ریال\n${time}\n${date}`;
 
 test('parses the time of day from a Blu SMS', () => {
   const r = parseBluSms(sms('۱۸:۴۹', '۱۴۰۵.۰۸.۲۰'));
@@ -21,7 +21,7 @@ test('zero-pads a single-digit hour', () => {
 });
 
 test('occurredTime is null when the SMS has no time', () => {
-  const r = parseBluSms('بلو\nبرداشت پول\nعرفان عزیز، 2,790,000ریال از حساب شما پرید.\n۱۴۰۵.۰۸.۱۶');
+  const r = parseBluSms('بلو\nبرداشت پول\n2,790,000ریال از حساب شما پرید.\n۱۴۰۵.۰۸.۱۶');
   assert.ok(r.ok);
   assert.equal(r.data.occurredTime, null);
 });
