@@ -70,7 +70,6 @@ Deno.serve(async (req) => {
       occurred_at: p.occurredAt,
       balance: p.balanceToman,
       source: "sms",
-      title: `بلو · ${p.title}`.slice(0, 120),
     })
     .select("id")
     .single();

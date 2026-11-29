@@ -10,7 +10,6 @@ export type ParsedSms = {
   occurredOn: string; // Gregorian YYYY-MM-DD in Tehran time
   occurredTime: string | null; // "HH:MM" in Tehran time, null when the SMS has no time
   jalaliDate: string; // YYYY/MM/DD as sent
-  title: string; // second line, e.g. "برداشت پول"
 };
 
 export type ParseResult = { ok: true; data: ParsedSms } | { ok: false; error: string };
@@ -120,7 +119,6 @@ export function parseBluSms(raw: string): ParseResult {
       occurredOn: `${g.gy}-${pad(g.gm)}-${pad(g.gd)}`,
       occurredTime: tm ? `${pad(hh)}:${pad(mi)}` : null,
       jalaliDate: `${jy}/${pad(jm)}/${pad(jd)}`,
-      title: lines[1] && !/\d/.test(lines[1]) ? lines[1] : kind === "income" ? "واریز" : "برداشت",
     },
   };
 }
