@@ -6,7 +6,7 @@ Stack: [Vinext](https://vinext.dev/) (Next.js App Router APIs on Vite 8) · Reac
 
 ## Pages
 
-- **Dashboard**: editable balance, this month's income / expenses / savings, 6-month income vs expenses bars, spending-by-tag donut, recent entries.
+- **Dashboard**: pick a day, week, month, season, year or custom range and step through periods. Spent / income / saved / balance with a comparison to the previous period and a month-end projection, spending pace (running total vs the previous period) or per-day/week/month bars, tag totals against the previous period, cash flow over recent periods, estimated balance over time, spending by weekday, biggest expenses and recently added entries. Charts link into Transactions.
 - **Transactions**: search, filter by type, tags, Jalali month and custom date range, sort by date / amount / title, add, edit and delete.
 - **Tags**: every tag with entry count, this month's amount and last use; edit name and color, see stats, merge into another tag, delete.
 
