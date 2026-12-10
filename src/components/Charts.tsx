@@ -1,67 +1,101 @@
 "use client";
 
 import { formatCompact, formatIRT } from "@/lib/format";
-import { formatJalali, monthKeyLabel } from "@/lib/jalali";
-import { tagPalette } from "@/lib/colors";
-import type { SpendingBucket } from "@/lib/dashboard";
-import type { Tag } from "@/lib/types";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { formatJalali } from "@/lib/jalali";
+import type { Bucket, PacePoint } from "@/lib/period";
+import {
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from "recharts";
 
-const INCOME = "#12B76A";
-const EXPENSE = "#E5484D";
+export const INCOME = "#12B76A";
+export const EXPENSE = "#E5484D";
+export const BRAND = "#0F766E";
+export const PREVIOUS = "#98A2B3";
+const GRID = "#EEF0F3";
+const AXIS = { fill: "#667085", fontSize: 11 };
+const HEIGHT = "h-56 sm:h-64";
 
-function Tip({ active, payload, label }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: number }) {
-  if (!active || !payload?.length) return null;
+type TipRow = { label: string; value: number | string; color?: string; dashed?: boolean };
+
+function TipBox({ title, rows, note }: { title: string; rows: TipRow[]; note?: string }) {
   return (
-    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-md">
-      <div className="mb-1 font-semibold">{label ? monthKeyLabel(label) : ""}</div>
-      {payload.map((p) => (
-        <div key={p.name} className="flex items-center gap-2">
-          <span className="size-2 rounded-full" style={{ background: p.color }} />
-          <span className="text-muted capitalize">{p.name}</span>
-          <span className="ml-auto pl-3 font-semibold tabular">{formatIRT(p.value)}</span>
+    <div className="min-w-44 rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-md">
+      <div className="mb-1 font-semibold">{title}</div>
+      {rows.map((r) => (
+        <div key={r.label} className="flex items-center gap-2 py-0.5">
+          {r.color && <span className={`h-0.5 w-3 shrink-0 rounded-full ${r.dashed ? "opacity-60" : ""}`} style={{ background: r.color }} />}
+          <span className="text-muted">{r.label}</span>
+          <span className="ml-auto pl-3 font-semibold tabular">{typeof r.value === "number" ? formatIRT(r.value) : r.value}</span>
         </div>
       ))}
+      {note && <div className="mt-1 text-[11px] text-muted">{note}</div>}
     </div>
   );
 }
 
-export function MonthlyBars({ data }: { data: { key: number; income: number; expense: number }[] }) {
+type TipProps<T> = { active?: boolean; payload?: { payload: T }[] };
+
+/* ---------- Spending pace (cumulative) ---------- */
+
+export function PaceChart({ data, previousLabel }: { data: PacePoint[]; previousLabel: string }) {
+  const Tip = ({ active, payload }: TipProps<PacePoint>) => {
+    const p = payload?.[0]?.payload;
+    if (!active || !p) return null;
+    const rows: TipRow[] = [];
+    if (p.current != null) rows.push({ label: "Spent so far", value: p.current, color: EXPENSE });
+    if (p.projected != null && p.current == null) rows.push({ label: "At this pace", value: p.projected, color: EXPENSE, dashed: true });
+    if (p.previous != null) rows.push({ label: previousLabel, value: p.previous, color: PREVIOUS });
+    return <TipBox title={`Day ${p.day} · ${formatJalali(p.date)}`} rows={rows} />;
+  };
   return (
-    <div className="h-[260px] w-full">
+    <div className={HEIGHT}>
       <ResponsiveContainer>
-        <BarChart data={data} barGap={4} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="#EEF0F3" />
-          <XAxis dataKey="key" tickFormatter={(k: number) => monthKeyLabel(k, true)} tickLine={false} axisLine={false} tick={{ fill: "#667085", fontSize: 12 }} />
-          <YAxis tickFormatter={formatCompact} tickLine={false} axisLine={false} width={44} tick={{ fill: "#667085", fontSize: 12 }} />
-          <Tooltip content={<Tip />} cursor={{ fill: "#F2F4F7" }} />
-          <Bar dataKey="income" name="income" fill={INCOME} radius={[6, 6, 0, 0]} maxBarSize={22} />
-          <Bar dataKey="expense" name="expenses" fill={EXPENSE} radius={[6, 6, 0, 0]} maxBarSize={22} />
-        </BarChart>
+        <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke={GRID} />
+          <XAxis dataKey="date" tickFormatter={(d: string) => formatJalali(d, true)} minTickGap={24} tickLine={false} axisLine={false} tick={AXIS} />
+          <YAxis tickFormatter={formatCompact} tickLine={false} axisLine={false} width={44} tick={AXIS} />
+          <Tooltip content={<Tip />} cursor={{ stroke: "#D0D5DD" }} />
+          <Line dataKey="previous" stroke={PREVIOUS} strokeWidth={2} dot={false} isAnimationActive={false} />
+          <Line dataKey="projected" stroke={EXPENSE} strokeOpacity={0.55} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+          <Line dataKey="current" stroke={EXPENSE} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+        </LineChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-type SummaryPoint = { label: string; detail: string; value: number };
+/* ---------- Spending per bucket ---------- */
 
-function SummaryBars({ data, name, signed = false }: { data: SummaryPoint[]; name: string; signed?: boolean }) {
-  const points = new Map(data.map((point) => [point.detail, point.label]));
+export function BucketBars({ buckets, average, onSelect }: { buckets: Bucket[]; average: number | null; onSelect?: (b: Bucket) => void }) {
+  const data = buckets.map((b) => ({ ...b, value: b.future ? null : b.expense }));
+  const Tip = ({ active, payload }: TipProps<Bucket>) => {
+    const b = payload?.[0]?.payload;
+    if (!active || !b) return null;
+    const rows: TipRow[] = [{ label: "Spent", value: b.expense, color: EXPENSE }];
+    if (b.income) rows.push({ label: "Income", value: b.income, color: INCOME });
+    return <TipBox title={b.detail} rows={rows} note={onSelect ? "Click to see these entries" : undefined} />;
+  };
   return (
-    <div className="h-52 min-w-0 sm:h-56">
+    <div className={HEIGHT}>
       <ResponsiveContainer>
-        <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke="#EEF0F3" />
-          <XAxis dataKey="detail" tickFormatter={(key: string) => points.get(key) ?? key} minTickGap={14} interval="preserveStartEnd" tickLine={false} axisLine={false} tick={{ fill: "#667085", fontSize: 11 }} />
-          <YAxis allowDecimals={false} tickFormatter={formatCompact} tickLine={false} axisLine={false} width={44} tick={{ fill: "#667085", fontSize: 11 }} />
-          <ReferenceLine y={0} stroke="#98A2B3" />
-          <Tooltip
-            formatter={(value) => formatIRT(Number(value))}
-            cursor={{ fill: "#F2F4F7" }}
-            contentStyle={{ borderRadius: 10, borderColor: "#E4E7EC", fontSize: 12 }}
-          />
-          <Bar dataKey="value" name={name} fill={EXPENSE} maxBarSize={36} isAnimationActive={false}>
-            {signed ? data.map(({ detail, value }) => <Cell key={detail} fill={value < 0 ? EXPENSE : "#0F766E"} />) : null}
+        <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke={GRID} />
+          <XAxis dataKey="label" minTickGap={10} interval="preserveStartEnd" tickLine={false} axisLine={false} tick={AXIS} />
+          <YAxis tickFormatter={formatCompact} tickLine={false} axisLine={false} width={44} tick={AXIS} />
+          <Tooltip content={<Tip />} cursor={{ fill: "#F2F4F7" }} />
+          {average ? (
+            <ReferenceLine y={average} stroke="#667085" strokeDasharray="4 4" label={{ value: `avg ${formatCompact(Math.round(average))}`, position: "insideTopRight", fill: "#667085", fontSize: 11 }} />
+          ) : null}
+          <Bar
+            dataKey="value"
+            fill={EXPENSE}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={32}
+            isAnimationActive={false}
+            className={onSelect ? "cursor-pointer" : undefined}
+            onClick={onSelect ? (_, i) => onSelect(buckets[i]) : undefined}
+          >
+            {data.map((b) => <Cell key={`${b.start}-${b.label}`} fill={average && (b.value ?? 0) > average * 1.75 ? "#B42318" : EXPENSE} />)}
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -69,64 +103,105 @@ function SummaryBars({ data, name, signed = false }: { data: SummaryPoint[]; nam
   );
 }
 
-export function SpendingBars({ data }: { data: SpendingBucket[] }) {
-  const points = data.map(({ start, end, expense }) => ({
-    label: formatJalali(start, true),
-    detail: start === end ? formatJalali(start) : `${formatJalali(start, true)} – ${formatJalali(end)}`,
-    value: expense,
-  }));
-  return <SummaryBars data={points} name="Expenses" />;
-}
+/* ---------- Cash flow over recent periods ---------- */
 
-export function NetCashFlowBars({ data, currentMonth }: { data: { key: number; income: number; expense: number }[]; currentMonth: number }) {
-  const points = data.map(({ key, income, expense }) => ({
-    label: monthKeyLabel(key, true),
-    detail: `${monthKeyLabel(key)}${key === currentMonth ? " to date" : ""}`,
-    value: income - expense,
-  }));
-  return <SummaryBars data={points} name="Net cash flow" signed />;
-}
+export interface HistoryPoint { label: string; detail: string; income: number; expense: number; net: number; future: boolean }
 
-export function TagDonut({ data, tagById }: { data: { tagId: string | null; amount: number }[]; tagById: Map<string, Tag> }) {
-  const total = data.reduce((s, d) => s + d.amount, 0);
-  const top = data.slice(0, 5);
-  const rest = data.slice(5).reduce((s, d) => s + d.amount, 0);
-  const rows = [
-    ...top.map((d) => {
-      const t = d.tagId ? tagById.get(d.tagId) : null;
-      return { name: t?.name ?? "untagged", color: t ? tagPalette(t.color).base : "#98A2B3", amount: d.amount };
-    }),
-    ...(rest > 0 ? [{ name: "other", color: "#D0D5DD", amount: rest }] : []),
-  ];
-  if (!total) {
-    return <div className="flex h-[260px] items-center justify-center text-sm text-muted">No expenses this month yet.</div>;
-  }
+export function CashFlowChart({ data, selected, onSelect }: { data: HistoryPoint[]; selected: number; onSelect: (index: number) => void }) {
+  const Tip = ({ active, payload }: TipProps<HistoryPoint>) => {
+    const p = payload?.[0]?.payload;
+    if (!active || !p) return null;
+    const rate = p.income ? Math.round((p.net / p.income) * 100) : null;
+    return (
+      <TipBox
+        title={p.detail}
+        rows={[
+          { label: "Income", value: p.income, color: INCOME },
+          { label: "Expenses", value: p.expense, color: EXPENSE },
+          { label: "Net", value: p.net, color: BRAND },
+          ...(rate != null ? [{ label: "Saved", value: `${rate}%` }] : []),
+        ]}
+        note="Click to open this period"
+      />
+    );
+  };
+  const dim = (i: number) => (i === selected ? 1 : 0.45);
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row lg:flex-col xl:flex-row">
-      <div className="relative size-[180px] shrink-0">
-        <ResponsiveContainer>
-          <PieChart>
-            <Pie data={rows} dataKey="amount" nameKey="name" innerRadius={62} outerRadius={88} paddingAngle={2} stroke="none" isAnimationActive={false}>
-              {rows.map((r) => (
-                <Cell key={r.name} fill={r.color} />
-              ))}
-            </Pie>
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <div className="text-[11px] text-muted">Spent</div>
-          <div className="text-sm font-bold tabular">{formatCompact(total)}</div>
-        </div>
-      </div>
-      <ul className="w-full min-w-0 flex-1 space-y-2.5">
-        {rows.map((r) => (
-          <li key={r.name} className="flex items-center gap-2 text-[13px]">
-            <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.color }} />
-            <span className="truncate">{r.name}</span>
-            <span className="ml-auto pl-2 font-semibold tabular whitespace-nowrap">{Math.round((r.amount / total) * 100)}%</span>
-          </li>
-        ))}
-      </ul>
+    <div className={HEIGHT}>
+      <ResponsiveContainer>
+        <ComposedChart data={data} barGap={2} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke={GRID} />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={AXIS} />
+          <YAxis tickFormatter={formatCompact} tickLine={false} axisLine={false} width={44} tick={AXIS} />
+          <ReferenceLine y={0} stroke="#98A2B3" />
+          <Tooltip content={<Tip />} cursor={{ fill: "#F2F4F7" }} />
+          <Bar dataKey="income" fill={INCOME} radius={[4, 4, 0, 0]} maxBarSize={20} isAnimationActive={false} className="cursor-pointer" onClick={(_, i) => onSelect(i)}>
+            {data.map((_, i) => <Cell key={i} fillOpacity={dim(i)} />)}
+          </Bar>
+          <Bar dataKey="expense" fill={EXPENSE} radius={[4, 4, 0, 0]} maxBarSize={20} isAnimationActive={false} className="cursor-pointer" onClick={(_, i) => onSelect(i)}>
+            {data.map((_, i) => <Cell key={i} fillOpacity={dim(i)} />)}
+          </Bar>
+          <Line dataKey="net" stroke={BRAND} strokeWidth={2} dot={{ r: 3.5, fill: BRAND, strokeWidth: 0 }} activeDot={{ r: 5 }} isAnimationActive={false} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/* ---------- Balance over time ---------- */
+
+export function BalanceChart({ data }: { data: { date: string; balance: number }[] }) {
+  const Tip = ({ active, payload }: TipProps<{ date: string; balance: number }>) => {
+    const p = payload?.[0]?.payload;
+    if (!active || !p) return null;
+    return <TipBox title={formatJalali(p.date)} rows={[{ label: "Balance (end of day)", value: p.balance, color: BRAND }]} />;
+  };
+  const min = Math.min(...data.map((d) => d.balance));
+  const max = Math.max(...data.map((d) => d.balance));
+  return (
+    <div className={HEIGHT}>
+      <ResponsiveContainer>
+        <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="balance-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={BRAND} stopOpacity={0.18} />
+              <stop offset="100%" stopColor={BRAND} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid vertical={false} stroke={GRID} />
+          <XAxis dataKey="date" tickFormatter={(d: string) => formatJalali(d, true)} minTickGap={28} tickLine={false} axisLine={false} tick={AXIS} />
+          <YAxis domain={["auto", "auto"]} tickFormatter={formatCompact} tickLine={false} axisLine={false} width={48} tick={AXIS} />
+          {min < 0 && max > 0 ? <ReferenceLine y={0} stroke="#98A2B3" /> : null}
+          <Tooltip content={<Tip />} cursor={{ stroke: "#D0D5DD" }} />
+          <Area dataKey="balance" type="stepAfter" stroke={BRAND} strokeWidth={2} fill="url(#balance-fill)" activeDot={{ r: 4 }} isAnimationActive={false} />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/* ---------- Weekday pattern ---------- */
+
+export function WeekdayBars({ data }: { data: { label: string; detail: string; average: number; days: number }[] }) {
+  const top = Math.max(...data.map((d) => d.average));
+  const Tip = ({ active, payload }: TipProps<(typeof data)[number]>) => {
+    const p = payload?.[0]?.payload;
+    if (!active || !p) return null;
+    return <TipBox title={`${p.detail}s`} rows={[{ label: "Average spent", value: p.average, color: BRAND }]} note={`Across ${p.days} ${p.detail}${p.days === 1 ? "" : "s"}`} />;
+  };
+  return (
+    <div className="h-48 sm:h-52">
+      <ResponsiveContainer>
+        <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke={GRID} />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={AXIS} />
+          <YAxis tickFormatter={formatCompact} tickLine={false} axisLine={false} width={44} tick={AXIS} />
+          <Tooltip content={<Tip />} cursor={{ fill: "#F2F4F7" }} />
+          <Bar dataKey="average" radius={[4, 4, 0, 0]} maxBarSize={32} isAnimationActive={false}>
+            {data.map((d) => <Cell key={d.label} fill={d.average === top && top > 0 ? BRAND : "#99C8C2"} />)}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
     </div>
   );
 }
