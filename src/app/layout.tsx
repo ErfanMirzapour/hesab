@@ -10,7 +10,17 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#F5F6F8" };
+// The app behaves like a native app on phones: no pinch zoom and no auto-zoom when an input is focused.
+export const viewport: Viewport = {
+  themeColor: "#F5F6F8",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
+
+// iOS ignores user-scalable=no, so block Safari's pinch gestures in the installed (standalone) app.
+const blockPinchZoom = `if(matchMedia("(display-mode: standalone)").matches||navigator.standalone){["gesturestart","gesturechange"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})})}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -18,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Vercel Deployment Protection requires credentials for the manifest request. */}
         <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
+        <script dangerouslySetInnerHTML={{ __html: blockPinchZoom }} />
       </head>
       <body>{children}</body>
     </html>

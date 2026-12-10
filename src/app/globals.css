@@ -25,6 +25,8 @@
 html, body {
   background: var(--color-canvas);
   color: var(--color-ink);
+  /* No double-tap zoom; taps also fire without the 300ms delay. */
+  touch-action: manipulation;
 }
 body {
   font-family: var(--font-sans);
